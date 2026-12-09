@@ -13,6 +13,11 @@
 #include <QResizeEvent>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QOpenGLWindow>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
 
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
@@ -83,6 +88,78 @@ private:
     QElapsedTimer timer;
 };
 
+// Same renderer as CoinView, but as a QOpenGLWindow (native surface, like the apps that already work),
+// embedded in the widget layout with QWidget::createWindowContainer.
+class CoinWindow : public QOpenGLWindow {
+public:
+    CoinWindow(SoSeparator *scene) {
+        root = new SoSeparator;
+        root->ref();
+        camera = new SoPerspectiveCamera;
+        root->addChild(camera);
+        auto *light = new SoDirectionalLight;
+        light->direction.setValue(-0.4f, 0.5f, -0.75f);
+        root->addChild(light);
+        spin = new SoTransform;
+        root->addChild(spin);
+        root->addChild(scene);
+        timer.start();
+        auto *t = new QTimer(this);
+        connect(t, &QTimer::timeout, this, [this] { update(); });
+        t->start(16);
+    }
+    ~CoinWindow() override { root->unref(); delete action; }
+protected:
+    void initializeGL() override {
+        qInfo() << "3D (native window): GL context ready";
+        action = new SoGLRenderAction(SbViewportRegion(width(), height()));
+        action->setCacheContext(SoGLCacheContextElement::getUniqueCacheContext());
+    }
+    void resizeGL(int w, int h) override {
+        const qreal dpr = devicePixelRatio();
+        vp = SbViewportRegion(int(w * dpr), int(h * dpr));
+        action->setViewportRegion(vp);
+        camera->aspectRatio = h > 0 ? float(w) / float(h) : 1.f;
+        reframe = true;
+    }
+    void paintGL() override {
+        if (reframe) {
+            camera->position.setValue(0.f, -120.f, 90.f);
+            camera->pointAt(SbVec3f(0, 0, 2.5f), SbVec3f(0, 0, 1));
+            spin->rotation.setValue(SbRotation::identity());
+            camera->viewAll(root, vp, width() < height() ? 1.0f : 1.2f);
+            reframe = false;
+        }
+        spin->rotation.setValue(SbRotation(SbVec3f(0, 0, 1), 0.4f * timer.elapsed() / 1000.f));
+        SoDB::getSensorManager()->processTimerQueue();
+        SoDB::getSensorManager()->processDelayQueue(TRUE);
+        auto *f = context()->functions();
+        f->glClearColor(0.87f, 0.94f, 0.98f, 1.f);
+        f->glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        f->glEnable(GL_DEPTH_TEST);
+        action->apply(root);
+    }
+private:
+    bool reframe = true;
+    SbViewportRegion vp;
+    SoSeparator *root = nullptr;
+    SoPerspectiveCamera *camera = nullptr;
+    SoTransform *spin = nullptr;
+    SoGLRenderAction *action = nullptr;
+    QElapsedTimer timer;
+};
+
+// On-screen console: every qInfo/qWarning (and Python print/tracebacks) also lands here.
+static QPlainTextEdit *g_console = nullptr;
+static QtMessageHandler g_prevHandler = nullptr;
+static void consoleHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg) {
+    if (g_prevHandler) g_prevHandler(type, ctx, msg);  // still goes to logcat
+    if (g_console) {
+        const QString line = (type >= QtWarningMsg ? "⚠ " : "") + msg;
+        QMetaObject::invokeMethod(g_console, [line] { g_console->appendPlainText(line); }, Qt::QueuedConnection);
+    }
+}
+
 // 3D view and panel side by side in landscape, stacked in portrait.
 class MainWidget : public QWidget {
 public:
@@ -111,26 +188,59 @@ int main(int argc, char **argv) {
     fmt.setRenderableType(QSurfaceFormat::OpenGLES);
     fmt.setVersion(2, 0);
     fmt.setDepthBufferSize(24);
-    fmt.setSamples(4);
     QSurfaceFormat::setDefaultFormat(fmt);
 
     QApplication app(argc, argv);
     QApplication::setStyle(QStyleFactory::create("Fusion"));
-    SoDB::init();
-    g_scene = new SoSeparator;
 
     MainWidget win;
     g_panel = win.panel;
 
-    QElapsedTimer clock;
-    clock.start();
-    const QString home = extractPython();
-    const bool ok = runScript(home, "panel.py", /*sitePackages=*/true);
-    qInfo() << "pyside-panel: script" << (ok ? "ok" : "FAILED") << "in" << clock.elapsed() << "ms";
+    // Left / top: 3D area with two buttons to choose how the 3D view is created.
+    auto *area = new QWidget;
+    auto *areaLay = new QVBoxLayout(area);
+    auto *btnRow = new QHBoxLayout;
+    auto *btnWidget = new QPushButton("3D : QOpenGLWidget");
+    auto *btnWindow = new QPushButton("3D : fenêtre native");
+    for (auto *b : {btnWidget, btnWindow}) { b->setMinimumHeight(56); b->setEnabled(false); btnRow->addWidget(b); }
+    areaLay->addLayout(btnRow);
+    g_console = new QPlainTextEdit;
+    g_console->setReadOnly(true);
+    g_console->setStyleSheet("QPlainTextEdit { background:#06111f; color:#cfe8f5; font-family:monospace; }");
+    areaLay->addWidget(g_console, 1);
+    g_prevHandler = qInstallMessageHandler(consoleHandler);
 
-    auto *view = new CoinView(g_scene, ok);
-    win.box->addWidget(view, 1);
+    win.box->addWidget(area, 1);
     win.box->addWidget(win.panel);
     win.showMaximized();
+    qInfo() << "1/4 window shown (Qt" << qVersion() << ")";
+
+    QTimer::singleShot(300, [&] {
+        QElapsedTimer clock;
+        clock.start();
+        SoDB::init();
+        g_scene = new SoSeparator;
+        g_scene->ref();
+        qInfo() << "2/4 Coin3D initialised";
+        const QString home = extractPython();
+        qInfo() << "3/4 Python files ready in" << clock.elapsed() << "ms, running panel.py";
+        const bool ok = runScript(home, "panel.py", /*sitePackages=*/true);
+        qInfo() << (ok ? "4/4 panel.py OK" : "4/4 panel.py FAILED, see messages above") << "in" << clock.elapsed() << "ms";
+        btnWidget->setEnabled(true);
+        btnWindow->setEnabled(true);
+    });
+
+    auto replaceConsole = [&](QWidget *view, const char *what) {
+        qInfo() << "creating 3D view:" << what;
+        areaLay->insertWidget(1, view, 2);
+        btnWidget->setEnabled(false);
+        btnWindow->setEnabled(false);
+    };
+    QObject::connect(btnWidget, &QPushButton::clicked, [&] {
+        replaceConsole(new CoinView(g_scene, true), "QOpenGLWidget");
+    });
+    QObject::connect(btnWindow, &QPushButton::clicked, [&] {
+        replaceConsole(QWidget::createWindowContainer(new CoinWindow(g_scene)), "QOpenGLWindow in createWindowContainer");
+    });
     return app.exec();
 }
