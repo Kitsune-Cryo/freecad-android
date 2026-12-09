@@ -9,9 +9,10 @@
 
 - `apps/coin-cube`: Coin3D renders through gl4es, smoothly
 - `apps/occt-part`: a plate built with OpenCASCADE (box, fillets, boolean cut), meshed, and shown with Coin3D
-- `apps/py-part`: embedded CPython 3.13 runs a script that builds the part through a small C++ module calling OpenCASCADE, the way FreeCAD's Part module works
+- `apps/py-part`: embedded CPython runs a script that builds the part through a small C++ module calling OpenCASCADE, the way FreeCAD's Part module works
+- `apps/pyside-panel`: a task panel written in Python with **PySide6** drives the part live (official Qt for Python Android wheels, CPython 3.14, Qt 6.12)
 
-<img src="docs/img/coin-cube-find-n5.jpg" alt="Coin3D scene running on an Android phone" height="220"> <img src="docs/img/occt-part-find-n5.jpg" alt="OpenCASCADE plate with fillets and holes rendered by Coin3D on Android" height="220"> See the [roadmap](docs/ROADMAP.md).
+<img src="docs/img/coin-cube-find-n5.jpg" alt="Coin3D scene running on an Android phone" height="220"> <img src="docs/img/occt-part-find-n5.jpg" alt="OpenCASCADE plate with fillets and holes rendered by Coin3D on Android" height="220"> <img src="docs/img/pyside-panel-find-n5.jpg" alt="PySide6 task panel driving an OpenCASCADE part on Android" height="220"> See the [roadmap](docs/ROADMAP.md).
 
 ## Why this is hard (and why it might work)
 
@@ -56,7 +57,7 @@ LGPL-2.1-or-later, like FreeCAD. Each dependency keeps its own license.
 
 Projet **non officiel** pour faire tourner FreeCAD **en natif** sur les tablettes Android (ARM 64 bits), afin que ceux qui ont une tablette puissent modéliser avec le même logiciel et les mêmes fichiers que sur PC.
 
-**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. **La chaîne géométrie → affichage de FreeCAD tourne sur Android** : testé sur un Oppo Find N5 et une Galaxy Tab S8+ (y compris en mode DeX), Coin3D affiche sa 3D via gl4es, et une plaque construite par OpenCASCADE (congés, perçages) s'affiche de façon fluide, et Python 3.13 embarqué construit une pièce par script.
+**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. **La chaîne géométrie → affichage de FreeCAD tourne sur Android** : testé sur un Oppo Find N5 et une Galaxy Tab S8+ (y compris en mode DeX), Coin3D affiche sa 3D via gl4es, et une plaque construite par OpenCASCADE (congés, perçages) s'affiche de façon fluide, Python embarqué construit une pièce par script, et un panneau PySide6 écrit en Python la modifie en direct.
 
 **Le point dur :** Coin3D, la bibliothèque d'affichage 3D, exige l'OpenGL des PC alors qu'Android n'a que l'OpenGL ES. La piste principale est une couche de traduction (gl4es ou Mesa Zink).
 
