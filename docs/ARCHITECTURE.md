@@ -62,4 +62,4 @@ FreeCAD is LGPL-2.1-or-later. Qt is used under LGPL-3 (dynamic linking, which `a
 - Qt for Android's `rcc` has no zstd: `-DFREECAD_RCC_COMPRESSION_ALGO=zlib`.
 - `-lpthread` is linked on Unix; Android has pthreads in libc: an empty `libpthread.a` stub.
 - Spreadsheet requires Draft in 26.x; left out of the first build.
-- `FREECAD_USE_FREETYPE=ON` requires HarfBuzz; with it OFF, Part still includes `ft2build.h`, so the FreeType include directory is added to the flags.
+- Part includes FreeType and HarfBuzz headers even with `FREECAD_USE_FREETYPE=OFF`: HarfBuzz is built (amalgamated, `deps/harfbuzz.sh`) and FreeType support turned on.
