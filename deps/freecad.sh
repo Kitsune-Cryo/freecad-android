@@ -25,6 +25,13 @@ mods=()
 for m in "${OFF[@]}"; do mods+=("-DBUILD_$m=OFF"); done
 for m in "${ON[@]}"; do mods+=("-DBUILD_$m=ON"); done
 
+# FreeCAD asks rcc for zstd compression; Qt for Android's rcc adds --no-zstd, and rcc refuses both.
+# Use zlib instead (same result, slightly larger resources).
+grep -rlE --include='*.cmake' --include='CMakeLists.txt' 'compress-algo[ =]+zstd' "$src" | while read -r f; do
+  echo "note: rcc zstd -> zlib in ${f#$src/}" >&2
+  sed -i -E 's/(compress-algo[ =]+)zstd/\1zlib/g' "$f"
+done
+
 # FreeCAD links -lpthread on Unix; on Android pthreads live in libc. An empty stub satisfies the linker.
 stub="$WORK_DIR/stubs"
 mkdir -p "$stub"
