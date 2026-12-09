@@ -29,16 +29,27 @@ endforeach()
 list(APPEND direct "${LIBDIR}/libCoin.so" "${LIBDIR}/libGL.so" "${LIBDIR}/libpython${PY_SERIES}.so")
 
 set(READELF "${ANDROID_NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf")
-set(roots libFreeCADBase.so libFreeCADApp.so)
+# Qt loads every QT_ANDROID_EXTRA_LIBS entry before main(); if one fails the user only gets
+# "fatal error". So Qt preloads only what main() links; FreeCAD and its dependencies go in the
+# APK lib dir unlisted and main() dlopens them itself, showing any linker error on screen.
+set(roots "")
 foreach(f ${direct})
   get_filename_component(n "${f}" NAME)
   list(APPEND roots "${n}")
 endforeach()
 execute_process(
-  COMMAND "${Python3_EXECUTABLE}" "${TOOLS}/so-closure.py" "${READELF}" "${LIBDIR}:${FCDIR}/lib" ${roots} ${PYMODS}
+  COMMAND "${Python3_EXECUTABLE}" "${TOOLS}/so-closure.py" "${READELF}" "${LIBDIR}" ${roots}
   OUTPUT_VARIABLE APK_LIBS COMMAND_ERROR_IS_FATAL ANY)
-# FreeCAD's Python modules (Part.so, ...) ship as assets; keep only real lib*.so in the APK lib dir.
-list(FILTER APK_LIBS EXCLUDE REGEX "/freecad/lib/[^l/][^/]*\\.so$")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${TOOLS}/so-closure.py" "${READELF}" "${LIBDIR}:${FCDIR}/lib"
+          libFreeCADBase.so libFreeCADApp.so ${PYMODS}
+  OUTPUT_VARIABLE LATE_LIBS COMMAND_ERROR_IS_FATAL ANY)
+# FreeCAD's Python modules (Part.so, ...) ship as assets; only real lib*.so go in the lib dir.
+list(FILTER LATE_LIBS EXCLUDE REGEX "/freecad/lib/[^l/][^/]*\\.so$")
+list(REMOVE_ITEM LATE_LIBS ${APK_LIBS})
+file(REMOVE_RECURSE "${PKG}/libs")
+file(COPY ${LATE_LIBS} DESTINATION "${PKG}/libs/${ANDROID_ABI}")
+message(STATUS "Loaded by main(): ${LATE_LIBS}")
 message(STATUS "Packaging: ${APK_LIBS}")
 
 qt_add_executable(freecad_core main.cpp)

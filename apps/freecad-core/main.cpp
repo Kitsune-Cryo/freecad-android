@@ -142,12 +142,20 @@ int main(int argc, char **argv) {
         const QString base = extractAssets({"python", "freecad"});
         // FreeCAD keeps user settings under $HOME; give it the app's private storage.
         qputenv("HOME", base.toUtf8());
-        // FreeCAD's Python modules link to each other by file name (Part.so, ...). Android only
-        // finds such names if they are already loaded, so load them first, in dependency order.
-        for (const char *m : {"FreeCAD.so", "Materials.so", "Part.so", "Sketcher.so", "_PartDesign.so"}) {
-            const QString path = base + "/freecad/lib/" + m;
-            if (!dlopen(path.toUtf8().constData(), RTLD_NOW | RTLD_GLOBAL))
-                qWarning() << "dlopen" << m << ":" << dlerror();
+        // Load FreeCAD's libraries here rather than at app start, so a linker error is readable.
+        // Its Python modules link to each other by file name (Part.so, ...); Android only finds
+        // such names once they are loaded, so load them first, in dependency order.
+        QStringList libs = {"libFreeCADBase.so", "libFreeCADApp.so"};
+        for (const char *m : {"FreeCAD.so", "Materials.so", "Part.so", "Sketcher.so", "_PartDesign.so"})
+            libs << base + "/freecad/lib/" + m;
+        for (const QString &l : libs) {
+            QElapsedTimer t;
+            t.start();
+            if (!dlopen(l.toUtf8().constData(), RTLD_NOW | RTLD_GLOBAL)) {
+                qWarning() << "dlopen" << QFileInfo(l).fileName() << "FAILED:" << dlerror();
+                return;
+            }
+            qInfo() << "loaded" << QFileInfo(l).fileName() << t.elapsed() << "ms";
         }
         qInfo() << "FreeCAD files ready in" << clock.elapsed() << "ms";
         const bool ok = runScript(base + "/python", "fc.py");
