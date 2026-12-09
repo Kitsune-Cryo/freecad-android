@@ -120,7 +120,13 @@ jobs:
             -DANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" \
             -DDEPS_PREFIX="$PWD/build/prefix/$ABI"
           cmake --build build/cube --target apk
-          find build/cube -name '*.apk' -exec cp {} coin-cube.apk \;
+          unsigned=$(find build/cube -name '*.apk' | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 "$unsigned" aligned.apk
+          # Test-only key committed in the repo so updates install over each other. Never use it for releases.
+          "$BT/apksigner" sign --ks apps/test-signing.p12 --ks-type PKCS12 --ks-pass pass:freecad-test \
+            --ks-key-alias test --out coin-cube.apk aligned.apk
+          "$BT/apksigner" verify --print-certs coin-cube.apk | head -3
           ls -la coin-cube.apk
 
       - uses: actions/upload-artifact@v4
