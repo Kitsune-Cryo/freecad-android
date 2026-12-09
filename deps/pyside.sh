@@ -16,7 +16,8 @@ done
 R="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 echo "--- wheel layout" >&2
 find "$dst" -maxdepth 2 | sort | head -80 >&2
-du -sh "$dst"/* >&2
+du -sh "$dst"/* "$dst"/PySide6/{Qt,lib,jar,include,support} >&2 || true
+find "$dst/PySide6/Qt" "$dst/PySide6/lib" -maxdepth 2 | head -20 >&2 || true
 for so in "$dst"/shiboken6/*.so "$dst"/PySide6/libpyside6*.so "$dst"/PySide6/QtCore*.so "$dst"/PySide6/QtWidgets*.so; do
   [[ -f "$so" ]] || continue
   echo "--- $(basename "$so")" >&2

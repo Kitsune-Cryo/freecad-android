@@ -87,7 +87,7 @@ jobs:
     timeout-minutes: 60
     env:
       ABI: arm64-v8a
-      QT_VERSION: "6.8.3"
+      QT_VERSION: "6.12.1"
     steps:
       - uses: actions/checkout@v4
 
@@ -114,7 +114,7 @@ jobs:
       - name: Build APKs
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for app in coin-cube occt-part py-part; do
+          for app in coin-cube occt-part py-part pyside-panel; do
             "$HOME/Qt/$QT_VERSION/android_arm64_v8a/bin/qt-cmake" -S apps/$app -B build/$app -G Ninja \
               -DCMAKE_BUILD_TYPE=Release -DANDROID_PLATFORM=android-29 \
               -DQT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" \

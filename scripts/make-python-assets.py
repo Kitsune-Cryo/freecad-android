@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Pack an Android CPython install for an APK's assets.
 
-usage: make-python-assets.py PREFIX SERIES OUTDIR
+usage: make-python-assets.py PREFIX SERIES OUTDIR [--site-packages DIR --pyside-modules QtCore,QtGui,...]
 Writes OUTDIR/python/stdlib.zip (pure-Python stdlib, stored uncompressed so zipimport
 needs no zlib at start-up) and OUTDIR/python/lib-dynload/*.so (extension modules).
+With --site-packages, also copies shiboken6 and the listed PySide6 modules to
+OUTDIR/python/site-packages (the full PySide6 wheel is ~240 MB, most apps need a few modules).
 """
-import os, shutil, sys, zipfile
+import argparse, os, shutil, sys, zipfile
 
-prefix, series, out = sys.argv[1], sys.argv[2], sys.argv[3]
+ap = argparse.ArgumentParser()
+ap.add_argument("prefix"); ap.add_argument("series"); ap.add_argument("out")
+ap.add_argument("--site-packages"); ap.add_argument("--pyside-modules", default="QtCore")
+a = ap.parse_args()
+prefix, series, out = a.prefix, a.series, a.out
 lib = os.path.join(prefix, "lib", f"python{series}")
 SKIP = {"test", "tests", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3",
         "pydoc_data", "__pycache__", "site-packages", "lib-dynload", "venv"}
@@ -31,3 +37,20 @@ for f in os.listdir(os.path.join(lib, "lib-dynload")):
         shutil.copy(os.path.join(lib, "lib-dynload", f), os.path.join(dst, "lib-dynload", f))
         mods += 1
 print(f"stdlib.zip: {n} files, lib-dynload: {mods} modules")
+
+if a.site_packages:
+    site = os.path.join(dst, "site-packages")
+    shutil.copytree(os.path.join(a.site_packages, "shiboken6"), os.path.join(site, "shiboken6"),
+                    ignore=shutil.ignore_patterns("*.pyi", "__pycache__"))
+    src, pdst = os.path.join(a.site_packages, "PySide6"), os.path.join(site, "PySide6")
+    os.makedirs(pdst)
+    keep = {f"{m}.abi3.so" for m in a.pyside_modules.split(",")}
+    for f in os.listdir(src):
+        full = os.path.join(src, f)
+        if f.endswith(".py") or f in keep:
+            shutil.copy(full, pdst)
+    if os.path.isdir(os.path.join(src, "support")):
+        shutil.copytree(os.path.join(src, "support"), os.path.join(pdst, "support"),
+                        ignore=shutil.ignore_patterns("*.pyi", "__pycache__"))
+    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(site) for f in fs)
+    print(f"site-packages: shiboken6 + PySide6 {a.pyside_modules} ({size // 1024 // 1024} MB)")

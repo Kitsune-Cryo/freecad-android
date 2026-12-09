@@ -8,7 +8,7 @@ find_package(Qt6 REQUIRED COMPONENTS Gui OpenGL)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(DEPS_PREFIX "" CACHE PATH "Android dependency prefix")
-set(PY_SERIES "3.13" CACHE STRING "CPython series")
+set(PY_SERIES "3.14" CACHE STRING "CPython series")
 set(LIBDIR "${DEPS_PREFIX}/lib")
 set(TOOLS "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
 
