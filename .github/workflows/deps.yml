@@ -79,7 +79,7 @@ jobs:
           path: deps-${{ env.ABI }}.tar.gz
           retention-days: 14
 
-  cube-apk:
+  test-apks:
     needs: deps
     runs-on: ubuntu-24.04
     permissions:
@@ -111,28 +111,29 @@ jobs:
           python3 -m aqt install-qt linux android $QT_VERSION android_arm64_v8a -O "$HOME/Qt"
           ls "$HOME/Qt/$QT_VERSION"
 
-      - name: Build APK
+      - name: Build APKs
         run: |
-          "$HOME/Qt/$QT_VERSION/android_arm64_v8a/bin/qt-cmake" -S apps/coin-cube -B build/cube -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DANDROID_PLATFORM=android-29 \
-            -DQT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" \
-            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
-            -DANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" \
-            -DDEPS_PREFIX="$PWD/build/prefix/$ABI"
-          cmake --build build/cube --target apk
-          unsigned=$(find build/cube -name '*.apk' | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 "$unsigned" aligned.apk
-          # Test-only key committed in the repo so updates install over each other. Never use it for releases.
-          "$BT/apksigner" sign --ks apps/test-signing.p12 --ks-type PKCS12 --ks-pass pass:freecad-test \
-            --ks-key-alias test --out coin-cube.apk aligned.apk
-          "$BT/apksigner" verify --print-certs coin-cube.apk | head -3
-          ls -la coin-cube.apk
+          for app in coin-cube occt-part; do
+            "$HOME/Qt/$QT_VERSION/android_arm64_v8a/bin/qt-cmake" -S apps/$app -B build/$app -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release -DANDROID_PLATFORM=android-29 \
+              -DQT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" \
+              -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+              -DANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" \
+              -DDEPS_PREFIX="$PWD/build/prefix/$ABI"
+            cmake --build build/$app --target apk
+            unsigned=$(find build/$app -name '*.apk' | head -1)
+            "$BT/zipalign" -f -p 4 "$unsigned" build/$app-aligned.apk
+            # Test-only key committed in the repo so updates install over each other. Never use it for releases.
+            "$BT/apksigner" sign --ks apps/test-signing.p12 --ks-type PKCS12 --ks-pass pass:freecad-test \
+              --ks-key-alias test --out $app.apk build/$app-aligned.apk
+            ls -la $app.apk
+          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: coin-cube-apk
-          path: coin-cube.apk
+          name: test-apks
+          path: "*.apk"
           retention-days: 30
 
       # Latest test APK also kept on the orphan "builds" branch (force-pushed, one commit),
@@ -142,8 +143,8 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir pub && cp coin-cube.apk pub/ && cd pub
+          mkdir pub && cp *.apk pub/ && cd pub
           git init -q -b builds
-          git add coin-cube.apk
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "coin-cube APK from ${GITHUB_SHA::7}"
+          git add *.apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test APKs from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" builds
