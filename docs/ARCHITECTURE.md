@@ -4,7 +4,7 @@
 
 - ABI: `arm64-v8a` only (almost every current tablet)
 - Minimum Android API: **28** (Android 9). Bionic gains `iconv` at API 28, which Xerces-C and others can use.
-- NDK: r27 (what GitHub's `ubuntu-24.04` runners ship), r26 should work
+- NDK: r26 or newer. CI uses the latest NDK on GitHub's `ubuntu-24.04` runners (r30 as of December 2026)
 - STL: `c++_shared` (Qt for Android uses it, every library must agree)
 - Upstream target: FreeCAD 1.1 / 26.x with Qt 6
 

@@ -5,7 +5,7 @@
 > This project is not affiliated with or endorsed by the FreeCAD project. It is a community experiment.
 > Goal: let people with an Android tablet model with the same software, and the same `.FCStd` files, as people on a PC.
 
-**Status: Phase 1, cross-compiling dependencies.** Nothing runs on a device yet. See the [roadmap](docs/ROADMAP.md).
+**Status: Phase 1, cross-compiling dependencies.** FreeType, Xerces-C, OpenCASCADE, Eigen, fmt and yaml-cpp build for arm64-v8a in CI. Nothing runs on a device yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Why this is hard (and why it might work)
 
@@ -50,7 +50,7 @@ LGPL-2.1-or-later, like FreeCAD. Each dependency keeps its own license.
 
 Projet **non officiel** pour faire tourner FreeCAD **en natif** sur les tablettes Android (ARM 64 bits), afin que ceux qui ont une tablette puissent modéliser avec le même logiciel et les mêmes fichiers que sur PC.
 
-**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. Rien ne tourne encore sur un appareil.
+**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt et yaml-cpp compilent déjà pour Android ARM64 dans la CI. Rien ne tourne encore sur un appareil.
 
 **Le point dur :** Coin3D, la bibliothèque d'affichage 3D, exige l'OpenGL des PC alors qu'Android n'a que l'OpenGL ES. La piste principale est une couche de traduction (gl4es ou Mesa Zink).
 

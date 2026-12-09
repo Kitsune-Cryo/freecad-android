@@ -2,24 +2,24 @@
 
 Each phase ends with something that can be checked by CI or on a device. Items marked **good first issue** are self-contained.
 
-## Phase 0: Infrastructure ✅ (in progress)
+## Phase 0: Infrastructure ✅
 
 - [x] NDK toolchain setup (`scripts/env.sh`), arm64-v8a, API 28
 - [x] Recipe system (`deps/*.sh`, `build-deps.sh`)
 - [x] GitHub Actions workflow building all recipes and publishing the prefix as an artifact
-- [ ] Cache the prefix between CI runs per recipe
+- [x] Cache the prefix between CI runs (kept even when a recipe fails)
 - [ ] Pin SHA-256 checksums for every source archive (**good first issue**)
 
-## Phase 1: C/C++ dependencies
+## Phase 1: C/C++ dependencies (in progress)
 
 Goal: every non-graphical library FreeCAD links to, built for arm64-v8a.
 
-- [ ] FreeType 2.13.x
-- [ ] Xerces-C 3.2.x (no network, in-memory messages)
-- [ ] OpenCASCADE 7.8.x (no Draw/Tcl, GLES2)
-- [ ] Eigen 3.4 (headers)
-- [ ] fmt 11
-- [ ] yaml-cpp 0.8
+- [x] FreeType 2.13.x
+- [x] Xerces-C 3.2.x (no network, in-memory messages)
+- [x] OpenCASCADE 7.8.x (no Draw/Tcl, GLES2, one-line fix for FreeType 2.13.3)
+- [x] Eigen 3.4 (headers)
+- [x] fmt 11
+- [x] yaml-cpp 0.8
 - [ ] Boost: list the compiled components FreeCAD 1.1 / 26.x actually needs, then write a recipe (**good first issue**)
 - [ ] ICU or confirm it is not needed
 - [ ] Smoke test: a tiny NDK program that links OCCT and builds a box, run with `adb shell` (**good first issue**)
