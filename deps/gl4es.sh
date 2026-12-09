@@ -14,6 +14,8 @@ lib=$(find "$src/lib" "$bdir" -name 'libGL*.so*' -type f | head -1)
 [[ -n "$lib" ]] || { echo "gl4es library not found" >&2; exit 1; }
 mkdir -p "$PREFIX/lib" "$PREFIX/include"
 cp "$lib" "$PREFIX/lib/libGL.so"
+# Android only loads unversioned sonames from an APK (libGL.so, not libGL.so.1).
+patchelf --set-soname libGL.so "$PREFIX/lib/libGL.so"
 cp -r "$src/include/GL" "$PREFIX/include/"
 [[ -d "$src/include/KHR" ]] && cp -r "$src/include/KHR" "$PREFIX/include/"
 stamp_set gl4es "$GL4ES_VERSION"

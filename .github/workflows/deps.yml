@@ -19,7 +19,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build
+          sudo apt-get install -y ninja-build patchelf
           echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
 
       - name: Show toolchain
@@ -58,6 +58,18 @@ jobs:
           file build/prefix/$ABI/lib/libTKernel.so
           for l in libTKernel libboost_thread libGL libCoin; do f=$(ls build/prefix/$ABI/lib/$l.so* | head -1); file "$f"; file "$f" | grep -q "ARM aarch64"; done
 
+      # Android refuses versioned sonames (libfoo.so.1) inside an APK.
+      - name: Check sonames are unversioned
+        run: |
+          R="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          bad=0
+          for f in build/prefix/$ABI/lib/*.so; do
+            for n in $("$R" -d "$f" | grep -E 'NEEDED|SONAME' | grep -oE '\[[^]]+\]' | tr -d '[]'); do
+              if [[ "$n" =~ \.so\.[0-9] ]]; then echo "versioned: $f -> $n"; bad=1; fi
+            done
+          done
+          exit $bad
+
       - name: Package prefix
         run: tar -C build/prefix -czf deps-$ABI.tar.gz $ABI
 
@@ -66,3 +78,51 @@ jobs:
           name: deps-${{ env.ABI }}
           path: deps-${{ env.ABI }}.tar.gz
           retention-days: 14
+
+  cube-apk:
+    needs: deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ABI: arm64-v8a
+      QT_VERSION: "6.8.3"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deps-arm64-v8a
+
+      - name: Unpack dependencies
+        run: mkdir -p build/prefix && tar -C build/prefix -xzf deps-$ABI.tar.gz
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Qt for Android
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pip install --user aqtinstall
+          python3 -m aqt install-qt linux desktop $QT_VERSION linux_gcc_64 -O "$HOME/Qt"
+          python3 -m aqt install-qt linux android $QT_VERSION android_arm64_v8a -O "$HOME/Qt"
+          ls "$HOME/Qt/$QT_VERSION"
+
+      - name: Build APK
+        run: |
+          "$HOME/Qt/$QT_VERSION/android_arm64_v8a/bin/qt-cmake" -S apps/coin-cube -B build/cube -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DQT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" \
+            -DANDROID_SDK_ROOT="$ANDROID_HOME" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" \
+            -DDEPS_PREFIX="$PWD/build/prefix/$ABI"
+          cmake --build build/cube --target apk
+          find build/cube -name '*.apk' -exec cp {} coin-cube.apk \;
+          ls -la coin-cube.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coin-cube-apk
+          path: coin-cube.apk
+          retention-days: 30

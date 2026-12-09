@@ -46,8 +46,10 @@ CMAKE_ANDROID=(
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
 # stamp <name>: true if the recipe already ran with the same version string
-stamp_ok() { [[ -f "$PREFIX/.stamps/$1" && "$(cat "$PREFIX/.stamps/$1")" == "$2" ]]; }
-stamp_set() { mkdir -p "$PREFIX/.stamps"; printf '%s' "$2" > "$PREFIX/.stamps/$1"; }
+# The stamp also records a hash of the recipe file, so editing a recipe rebuilds it.
+recipe_hash() { sha256sum "$ROOT/deps/$1.sh" | cut -c1-12; }
+stamp_ok() { [[ -f "$PREFIX/.stamps/$1" && "$(cat "$PREFIX/.stamps/$1")" == "$2-$(recipe_hash "$1")" ]]; }
+stamp_set() { mkdir -p "$PREFIX/.stamps"; printf '%s' "$2-$(recipe_hash "$1")" > "$PREFIX/.stamps/$1"; }
 
 # shellcheck source=fetch.sh
 source "$ROOT/scripts/fetch.sh"
