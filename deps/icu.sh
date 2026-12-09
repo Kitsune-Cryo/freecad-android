@@ -26,18 +26,22 @@ rm -rf "$tgt" && mkdir -p "$tgt"
 
 # Unversioned sonames and dependencies (libicuuc.so.76 -> libicuuc.so).
 cd "$PREFIX/lib"
+# Android itself ships libicuuc.so/libicui18n.so (another ICU version) and an app process may
+# already have them loaded: the linker then reuses the system copy and FreeCAD fails with
+# "cannot locate symbol _ZN6icu_76...". So our copies get their own names: libicuuc_fc.so, ...
 for l in icudata icuuc icui18n icuio; do
   [[ -e lib$l.so ]] || continue
   real=$(readlink -f lib$l.so)
   cp "$real" "tmp-$l"
-  rm -f lib$l.so lib$l.so.*
-  mv "tmp-$l" lib$l.so
-  patchelf --set-soname lib$l.so lib$l.so
+  rm -f lib$l.so lib$l.so.* lib${l}_fc.so
+  mv "tmp-$l" lib${l}_fc.so
+  patchelf --set-soname lib${l}_fc.so lib${l}_fc.so
 done
-for f in libicu*.so; do
-  for dep in $(patchelf --print-needed "$f" | grep -E '^libicu[a-z0-9]+\.so\.'); do
-    patchelf --replace-needed "$dep" "${dep%%.so.*}.so" "$f"
+for f in libicu*_fc.so; do
+  for dep in $(patchelf --print-needed "$f" | grep -E '^libicu[a-z0-9]+\.so'); do
+    base=${dep%%.so*}
+    patchelf --replace-needed "$dep" "${base}_fc.so" "$f"
   done
 done
-ls -la libicu*.so >&2
+ls -la libicu*_fc.so >&2; for f in libicu*_fc.so; do patchelf --print-needed "$f" >&2; done
 stamp_set icu "$ICU_VERSION"

@@ -71,9 +71,9 @@ cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" \
   -DOpenCASCADE_DIR="$PREFIX/lib/cmake/opencascade" \
   -DICU_ROOT="$PREFIX" \
   -DICU_INCLUDE_DIR="$PREFIX/include" \
-  -DICU_UC_LIBRARY_RELEASE="$PREFIX/lib/libicuuc.so" \
-  -DICU_I18N_LIBRARY_RELEASE="$PREFIX/lib/libicui18n.so" \
-  -DICU_DATA_LIBRARY_RELEASE="$PREFIX/lib/libicudata.so"
+  -DICU_UC_LIBRARY_RELEASE="$PREFIX/lib/libicuuc_fc.so" \
+  -DICU_I18N_LIBRARY_RELEASE="$PREFIX/lib/libicui18n_fc.so" \
+  -DICU_DATA_LIBRARY_RELEASE="$PREFIX/lib/libicudata_fc.so"
 cmake --build "$bdir" -j "$JOBS" -- -k 0
 cmake --install "$bdir"
 stamp_set freecad "$tag"
