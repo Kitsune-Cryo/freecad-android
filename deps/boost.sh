@@ -13,3 +13,12 @@ cmake_build boost "$BOOST_VERSION" "$src" \
   -DBOOST_INSTALL_LAYOUT=system \
   -DBOOST_ENABLE_PYTHON=OFF -DBOOST_ENABLE_MPI=OFF \
   -DBUILD_TESTING=OFF
+
+# FreeCAD includes many header-only Boost libraries (iostreams filters, etc.) beyond the list above.
+# Install every library's headers so nothing is missing; only the compiled ones above are built.
+if [[ ! -f "$PREFIX/include/boost/.all-headers" ]]; then
+  for inc in "$src"/libs/*/include "$src"/libs/numeric/*/include; do
+    if [[ -d "$inc/boost" ]]; then cp -rn "$inc/boost" "$PREFIX/include/"; fi
+  done
+  touch "$PREFIX/include/boost/.all-headers"
+fi
