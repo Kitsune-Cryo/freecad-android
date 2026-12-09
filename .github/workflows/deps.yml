@@ -141,7 +141,14 @@ jobs:
             # Maven Central sometimes answers 429 (rate limit): retry once after a pause.
             cmake --build build/$app --target apk || { sleep 90; cmake --build build/$app --target apk; }
             unsigned=$(find build/$app -name '*.apk' | head -1)
-            "$BT/zipalign" -f -p 4 "$unsigned" build/$app-aligned.apk
+            # Compress native libs unless the manifest requires them stored (extractNativeLibs=false).
+            if "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$unsigned" | grep -A1 extractNativeLibs | grep -qiE '=false|0x0\b'; then
+              echo "$app: extractNativeLibs=false, keeping libraries stored"
+              cp "$unsigned" build/$app-packed.apk
+            else
+              python3 scripts/compress-apk.py "$unsigned" build/$app-packed.apk
+            fi
+            "$BT/zipalign" -f -p 4 build/$app-packed.apk build/$app-aligned.apk
             # Test-only key committed in the repo so updates install over each other. Never use it for releases.
             "$BT/apksigner" sign --ks apps/test-signing.p12 --ks-type PKCS12 --ks-pass pass:freecad-test \
               --ks-key-alias test --out $app.apk build/$app-aligned.apk
@@ -162,7 +169,12 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir pub && cp *.apk pub/ && cd pub
+          # GitHub refuses files over 100 MB in git: compress those.
+          for f in *.apk; do
+            if [ $(stat -c %s "$f") -gt 95000000 ]; then xz -T0 -9 "$f"; fi
+          done
+          ls -la
           git init -q -b builds
-          git add *.apk
+          git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test APKs from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" builds
