@@ -27,11 +27,11 @@ rm -rf "$tgt" && mkdir -p "$tgt"
 # Unversioned sonames and dependencies (libicuuc.so.76 -> libicuuc.so).
 cd "$PREFIX/lib"
 for l in icudata icuuc icui18n icuio; do
-  real=$(ls lib$l.so.*.* 2>/dev/null | head -1) || true
-  [[ -n "$real" ]] || continue
-  rm -f lib$l.so lib$l.so.[0-9]*[!.]* 2>/dev/null || true
-  mv "$real" lib$l.so
-  rm -f lib$l.so.*
+  [[ -e lib$l.so ]] || continue
+  real=$(readlink -f lib$l.so)
+  cp "$real" lib$l.so.tmp
+  rm -f lib$l.so lib$l.so.*
+  mv lib$l.so.tmp lib$l.so
   patchelf --set-soname lib$l.so lib$l.so
 done
 for f in libicu*.so; do
