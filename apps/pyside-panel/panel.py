@@ -1,5 +1,6 @@
 # A FreeCAD-style task panel, written in Python with PySide6, running on Android.
 # Every change rebuilds the OpenCASCADE part and refreshes the Coin3D view.
+# Sliders instead of spin boxes: on a touch screen they are far easier to use.
 import part
 import shiboken6
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -10,54 +11,85 @@ app = QtWidgets.QApplication.instance()
 panel = next(w for w in app.allWidgets() if w.objectName() == "panel")
 print("PySide6", QtCore.qVersion(), "shiboken6", shiboken6.__version__)
 
-pal = panel.palette()
-pal.setColor(QtGui.QPalette.Window, QtGui.QColor("#0d2240"))
-pal.setColor(QtGui.QPalette.WindowText, QtGui.QColor("#eaf5fb"))
-panel.setPalette(pal)
+
+def scaled_font(widget, factor, bold=False):
+    # Android fonts are often sized in pixels (pointSize() == -1), so scale whichever is set.
+    f = widget.font()
+    if f.pointSizeF() > 0:
+        f.setPointSizeF(f.pointSizeF() * factor)
+    elif f.pixelSize() > 0:
+        f.setPixelSize(round(f.pixelSize() * factor))
+    f.setBold(bold)
+    widget.setFont(f)
+
+
+panel.setStyleSheet("""
+    QWidget#panel { background: #0d2240; }
+    QLabel { color: #eaf5fb; }
+    QLabel[role="value"] { color: #ffffff; font-weight: bold; }
+    QLabel[role="error"] { color: #ffb3b9; }
+    QSlider { min-height: 64px; }
+    QSlider::groove:horizontal { height: 10px; background: #24405e; border-radius: 5px; }
+    QSlider::sub-page:horizontal { background: #7cc4ec; border-radius: 5px; }
+    QSlider::handle:horizontal { background: #e63946; width: 44px; margin: -17px 0; border-radius: 22px; }
+""")
 
 outer = QtWidgets.QVBoxLayout(panel)
-outer.setContentsMargins(24, 24, 24, 24)
-outer.setSpacing(14)
+outer.setContentsMargins(28, 20, 28, 20)
+outer.setSpacing(4)
 
 title = QtWidgets.QLabel("Plaque paramétrique")
-f = title.font(); f.setPointSize(f.pointSize() + 6); f.setBold(True); title.setFont(f)
+scaled_font(title, 1.5, bold=True)
 outer.addWidget(title)
-note = QtWidgets.QLabel("Panneau écrit en Python (PySide6), géométrie OpenCASCADE, vue Coin3D.")
+note = QtWidgets.QLabel("Panneau en Python (PySide6) · géométrie OpenCASCADE · vue Coin3D")
 note.setWordWrap(True)
+scaled_font(note, 0.85)
 outer.addWidget(note)
+outer.addSpacing(10)
 
-form = QtWidgets.QFormLayout()
-form.setLabelAlignment(QtCore.Qt.AlignLeft)
-outer.addLayout(form)
+params = {}
 
-def spin(lo, hi, val, step=1.0, suffix=" mm", decimals=1):
-    s = QtWidgets.QDoubleSpinBox()
-    s.setRange(lo, hi); s.setValue(val); s.setSingleStep(step)
-    s.setDecimals(decimals); s.setSuffix(suffix)
-    s.setMinimumHeight(56)
-    return s
 
-length = spin(40, 120, 100, 5)
-width = spin(20, 60, 40, 2)
-thick = spin(2, 15, 5, 0.5)
-radius = spin(0, 15, 5, 0.5)
-holes = QtWidgets.QSpinBox(); holes.setRange(0, 6); holes.setValue(3); holes.setMinimumHeight(56)
-diam = spin(3, 12, 6.5, 0.5)
+def add_param(key, label, lo, hi, value, step, unit="mm", decimals=1):
+    """A label with the live value, and a slider under it. Values are stored in 'step' units."""
+    row = QtWidgets.QHBoxLayout()
+    name = QtWidgets.QLabel(label)
+    val = QtWidgets.QLabel()
+    val.setProperty("role", "value")
+    val.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+    row.addWidget(name)
+    row.addWidget(val, 1)
+    outer.addLayout(row)
+    s = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+    s.setRange(round(lo / step), round(hi / step))
+    s.setValue(round(value / step))
+    s.setPageStep(max(1, round((hi - lo) / step / 10)))
+    outer.addWidget(s)
 
-for label, w in (("Longueur", length), ("Largeur", width), ("Épaisseur", thick),
-                 ("Rayon des angles", radius), ("Nombre de trous", holes), ("Diamètre des trous", diam)):
-    form.addRow(label, w)
+    def current():
+        return s.value() * step
+
+    def show():
+        v = current()
+        txt = f"{v:.{decimals}f}".replace(".", ",")
+        val.setText(f"{txt} {unit}".strip())
+
+    params[key] = current
+    s.valueChanged.connect(lambda *_: (show(), rebuild()))
+    show()
+
 
 volume = QtWidgets.QLabel()
-f = volume.font(); f.setPointSize(f.pointSize() + 4); f.setBold(True); volume.setFont(f)
-outer.addWidget(volume)
 status = QtWidgets.QLabel()
+status.setProperty("role", "error")
 status.setWordWrap(True)
-outer.addWidget(status)
-outer.addStretch(1)
 
-def rebuild(*_):
-    L, W, T, R, n, D = length.value(), width.value(), thick.value(), radius.value(), holes.value(), diam.value()
+
+def rebuild():
+    if len(params) < 6:
+        return  # still building the panel
+    L, W, T, R, n, D = (params[k]() for k in ("L", "W", "T", "R", "n", "D"))
+    n = int(round(n))
     try:
         if R >= W / 2:
             raise ValueError("le rayon doit rester inférieur à la moitié de la largeur")
@@ -67,6 +99,8 @@ def rebuild(*_):
         if n:
             margin = max(R, D) + 5
             span = L - 2 * margin
+            if n > 1 and span <= 0:
+                raise ValueError("trop de trous pour cette longueur")
             xs = [0.0] if n == 1 else [-span / 2 + i * span / (n - 1) for i in range(n)]
             for x in xs:
                 p = p.cut_cylinder(x, 0, D / 2)
@@ -77,6 +111,17 @@ def rebuild(*_):
     except Exception as e:
         status.setText(f"⚠ {e}")
 
-for w in (length, width, thick, radius, holes, diam):
-    w.valueChanged.connect(rebuild)
+
+add_param("L", "Longueur", 40, 120, 100, 1, decimals=0)
+add_param("W", "Largeur", 20, 60, 40, 1, decimals=0)
+add_param("T", "Épaisseur", 2, 15, 5, 0.5)
+add_param("R", "Rayon des angles", 0, 15, 5, 0.5)
+add_param("n", "Nombre de trous", 0, 6, 3, 1, unit="", decimals=0)
+add_param("D", "Diamètre des trous", 3, 12, 6.5, 0.5)
+
+outer.addSpacing(12)
+scaled_font(volume, 1.3, bold=True)
+outer.addWidget(volume)
+outer.addWidget(status)
+outer.addStretch(1)
 rebuild()

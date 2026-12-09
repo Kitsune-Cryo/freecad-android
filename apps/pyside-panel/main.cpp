@@ -230,6 +230,10 @@ int main(int argc, char **argv) {
         qInfo() << (ok ? "4/4 panel.py OK" : "4/4 panel.py FAILED, see messages above") << "in" << clock.elapsed() << "ms";
         btnWidget->setEnabled(true);
         btnWindow->setEnabled(true);
+        if (ok) {
+            g_console->setMaximumHeight(g_console->fontMetrics().height() * 4);  // keep it, but small
+            btnWindow->click();  // the 3D path known to work on devices
+        }
     });
 
     auto replaceConsole = [&](QWidget *view, const char *what) {
