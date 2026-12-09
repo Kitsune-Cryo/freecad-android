@@ -64,7 +64,7 @@ cmake_build() {
   local bdir="$WORK_DIR/$name"
   rm -rf "$bdir"
   cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" "$@"
-  cmake --build "$bdir" -j "$JOBS"
+  cmake --build "$bdir" -j "$JOBS" -- -k 0
   cmake --install "$bdir"
   stamp_set "$name" "$version"
 }

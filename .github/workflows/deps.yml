@@ -28,18 +28,29 @@ jobs:
           cat "$ANDROID_NDK_ROOT/source.properties"
           cmake --version | head -1
 
-      - name: Cache sources and prefix
-        uses: actions/cache@v4
+      - name: Restore cache
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             build/src
             build/prefix
-          key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}
+          key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}-${{ github.run_id }}
           restore-keys: |
             deps-${{ env.ABI }}-${{ env.API }}-
 
       - name: Build dependencies
         run: ./build-deps.sh
+
+      # Saved even when a recipe fails, so the libraries that did build are reused next run.
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/src
+            build/prefix
+          key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}-${{ github.run_id }}
 
       - name: Check binaries are arm64 Android
         run: |
