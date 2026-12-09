@@ -29,6 +29,10 @@ fetch() {
 fetch_git() {
   local name="$1" url="$2" ref="$3"
   local dest="$SRC_DIR/$name"
+  # Re-clone when the requested ref changed (the cached checkout may be another version).
+  if [[ -d "$dest/.git" && "$(cat "$dest/.fetch-ref" 2>/dev/null)" != "$ref" ]]; then
+    rm -rf "$dest"
+  fi
   if [[ ! -d "$dest/.git" ]]; then
     rm -rf "$dest"
     if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
@@ -39,6 +43,7 @@ fetch_git() {
     else
       git clone --depth 1 --branch "$ref" --recurse-submodules --shallow-submodules "$url" "$dest" >&2
     fi
+    printf '%s' "$ref" > "$dest/.fetch-ref"
   fi
   echo "note: $name at $(git -C "$dest" rev-parse HEAD) ($ref)" >&2
   printf '%s' "$dest"
