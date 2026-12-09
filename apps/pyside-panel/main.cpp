@@ -155,7 +155,8 @@ static QtMessageHandler g_prevHandler = nullptr;
 static void consoleHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg) {
     if (g_prevHandler) g_prevHandler(type, ctx, msg);  // still goes to logcat
     if (g_console) {
-        const QString line = (type >= QtWarningMsg ? "⚠ " : "") + msg;
+        const bool bad = type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg;
+        const QString line = (bad ? "⚠ " : "") + msg;
         QMetaObject::invokeMethod(g_console, [line] { g_console->appendPlainText(line); }, Qt::QueuedConnection);
     }
 }

@@ -204,7 +204,9 @@ static PyObject *part_clear(PyObject *, PyObject *) {
     Py_RETURN_NONE;
 }
 static PyObject *part_panel_address(PyObject *, PyObject *) {
-    return PyLong_FromVoidPtr(g_panel);
+    // Android tags heap pointers in the top byte (0xB4…), so the unsigned value overflows
+    // shiboken6.wrapInstance. The signed value has the same 64 bits.
+    return PyLong_FromLongLong(static_cast<long long>(reinterpret_cast<intptr_t>(g_panel)));
 }
 static PyObject *part_log(PyObject *, PyObject *args) {
     const char *s;
@@ -286,15 +288,23 @@ static bool runScript(const QString &home, const QString &script, bool sitePacka
     PyRun_SimpleString(
         "import sys, part\n"
         "class _Log:\n"
-        "    def write(self, s): part.log(s)\n"
-        "    def flush(self): pass\n"
+        "    def __init__(self): self.buf = ''\n"
+        "    def write(self, s):\n"
+        "        self.buf += s\n"
+        "        while '\\n' in self.buf:\n"
+        "            line, self.buf = self.buf.split('\\n', 1)\n"
+        "            part.log(line)\n"
+        "    def flush(self):\n"
+        "        if self.buf: part.log(self.buf); self.buf = ''\n"
         "sys.stdout = sys.stderr = _Log()\n"
+        "import atexit; atexit.register(sys.stdout.flush)\n"
         "print('Python', sys.version.split()[0], 'on', sys.platform)\n");
 
     QFile f("assets:/" + script);
     if (!f.open(QIODevice::ReadOnly)) { qWarning() << "py-part: script missing" << script; return false; }
     const QByteArray code = f.readAll();
     const int rc = PyRun_SimpleString(code.constData());
+    PyRun_SimpleString("import sys; sys.stdout.flush()");
     return rc == 0;
 }
 
