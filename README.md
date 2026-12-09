@@ -5,7 +5,7 @@
 > This project is not affiliated with or endorsed by the FreeCAD project. It is a community experiment.
 > Goal: let people with an Android tablet model with the same software, and the same `.FCStd` files, as people on a PC.
 
-**Status: Phase 1, cross-compiling dependencies.** FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es and Coin3D build for arm64-v8a in CI. **The FreeCAD geometry → display chain runs on Android.** On an Oppo Find N5:
+**Status: Phase 1, cross-compiling dependencies.** FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es and Coin3D build for arm64-v8a in CI. **The FreeCAD geometry → display chain runs on Android.** Tested on an Oppo Find N5 (Snapdragon 8 Elite) and a Galaxy Tab S8+ (Snapdragon 8 Gen 1, also in Samsung DeX):
 
 - `apps/coin-cube`: Coin3D renders through gl4es, smoothly
 - `apps/occt-part`: a plate built with OpenCASCADE (box, fillets, boolean cut), meshed, and shown with Coin3D
@@ -55,7 +55,7 @@ LGPL-2.1-or-later, like FreeCAD. Each dependency keeps its own license.
 
 Projet **non officiel** pour faire tourner FreeCAD **en natif** sur les tablettes Android (ARM 64 bits), afin que ceux qui ont une tablette puissent modéliser avec le même logiciel et les mêmes fichiers que sur PC.
 
-**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. **La chaîne géométrie → affichage de FreeCAD tourne sur Android** : sur un Oppo Find N5, Coin3D affiche sa 3D via gl4es, et une plaque construite par OpenCASCADE (congés, perçages) s'affiche de façon fluide.
+**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. **La chaîne géométrie → affichage de FreeCAD tourne sur Android** : testé sur un Oppo Find N5 et une Galaxy Tab S8+ (y compris en mode DeX), Coin3D affiche sa 3D via gl4es, et une plaque construite par OpenCASCADE (congés, perçages) s'affiche de façon fluide.
 
 **Le point dur :** Coin3D, la bibliothèque d'affichage 3D, exige l'OpenGL des PC alors qu'Android n'a que l'OpenGL ES. La piste principale est une couche de traduction (gl4es ou Mesa Zink).
 

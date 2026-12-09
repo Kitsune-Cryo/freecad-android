@@ -33,7 +33,8 @@ Goal: Coin3D renders a scene in an Android window.
 - [x] Build Coin3D (master, EGL backend) against gl4es
 - [x] `apps/coin-cube`: Qt test app rendering a Coin3D scene, built and signed as an APK by CI (latest on the `builds` branch)
 - [x] First device run of `coin-cube`: renders and animates smoothly on an Oppo Find N5 (Snapdragon 8 Elite, Adreno 830), 9 December 2026
-- [ ] Same test on a Galaxy Tab S8+ (Snapdragon 8 Gen 1, Adreno 730) and on non-Qualcomm GPUs (Mali, PowerVR)
+- [x] Same tests on a Galaxy Tab S8+ (Snapdragon 8 Gen 1, Adreno 730), including Samsung DeX desktop mode
+- [ ] Tests on non-Qualcomm GPUs (Mali, PowerVR) (**help wanted**)
 - [ ] Coin3D extensions: make Coin resolve GL functions through gl4es, not EGL (likely needed at runtime)
 - [ ] Alternative track: Mesa Zink (OpenGL over Vulkan), compare stability and speed
 - [ ] Minimal Qt 6 app showing a Coin3D scene through Quarter (FreeCAD bundles Quarter)
