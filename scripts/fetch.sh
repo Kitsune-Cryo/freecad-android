@@ -22,3 +22,17 @@ fetch() {
   fi
   printf '%s' "$dest"
 }
+
+# fetch_git <name> <url> <ref>
+# Shallow clone with submodules (for projects whose plain archives lack submodules).
+# Prints the checkout directory. The exact commit is logged so it can be pinned.
+fetch_git() {
+  local name="$1" url="$2" ref="$3"
+  local dest="$SRC_DIR/$name"
+  if [[ ! -d "$dest/.git" ]]; then
+    rm -rf "$dest"
+    git clone --depth 1 --branch "$ref" --recurse-submodules --shallow-submodules "$url" "$dest" >&2
+  fi
+  echo "note: $name at $(git -C "$dest" rev-parse HEAD) ($ref)" >&2
+  printf '%s' "$dest"
+}
