@@ -5,7 +5,9 @@
 > This project is not affiliated with or endorsed by the FreeCAD project. It is a community experiment.
 > Goal: let people with an Android tablet model with the same software, and the same `.FCStd` files, as people on a PC.
 
-**Status: Phase 1, cross-compiling dependencies.** FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es and Coin3D build for arm64-v8a in CI. A first test APK (`apps/coin-cube`, a Coin3D scene) is built by CI and awaits its first device test. See the [roadmap](docs/ROADMAP.md).
+**Status: Phase 1, cross-compiling dependencies.** FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es and Coin3D build for arm64-v8a in CI. **Coin3D renders on Android through gl4es:** the `apps/coin-cube` test APK runs smoothly on an Oppo Find N5.
+
+<img src="docs/img/coin-cube-find-n5.jpg" alt="Coin3D scene running on an Android phone" width="240"> See the [roadmap](docs/ROADMAP.md).
 
 ## Why this is hard (and why it might work)
 
@@ -50,7 +52,7 @@ LGPL-2.1-or-later, like FreeCAD. Each dependency keeps its own license.
 
 Projet **non officiel** pour faire tourner FreeCAD **en natif** sur les tablettes Android (ARM 64 bits), afin que ceux qui ont une tablette puissent modéliser avec le même logiciel et les mêmes fichiers que sur PC.
 
-**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. Une première appli de test (une scène Coin3D) attend son premier essai sur tablette.
+**Où on en est :** phase 1, compilation croisée des bibliothèques dont FreeCAD dépend. FreeType, Xerces-C, OpenCASCADE, Eigen, fmt, yaml-cpp, Boost, gl4es et Coin3D compilent pour Android ARM64 dans la CI. **Coin3D affiche bien sa 3D sur Android via gl4es** : l'appli de test tourne de façon fluide sur un Oppo Find N5.
 
 **Le point dur :** Coin3D, la bibliothèque d'affichage 3D, exige l'OpenGL des PC alors qu'Android n'a que l'OpenGL ES. La piste principale est une couche de traduction (gl4es ou Mesa Zink).
 
