@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # FreeCAD, phase 4a: the core without GUI (Base, App) and the modules of a first tablet build:
-# Material, Part, Sketcher, PartDesign, Spreadsheet. Everything else is off.
+# Material, Part, Sketcher, PartDesign. Everything else is off (Spreadsheet needs Draft in 26.x).
 source "$(dirname "$0")/../scripts/env.sh"
 source "$ROOT/scripts/install-qt.sh"
 
@@ -19,8 +19,8 @@ PYSER="${PYTHON_SERIES:-3.14}"
 
 OFF=(ADDONMGR ASSEMBLY BIM CAM DRAFT FEM FLAT_MESH HELP IMPORT INSPECTION MESH MESH_PART MEASURE
      OPENSCAD PLOT POINTS REVERSEENGINEERING ROBOT SHOW START SURFACE TECHDRAW TEST TUX WEB
-     JTREADER TEMPLATE MATERIAL_EXTERNAL)
-ON=(MATERIAL PART PART_DESIGN SKETCHER SPREADSHEET)
+     JTREADER TEMPLATE MATERIAL_EXTERNAL SPREADSHEET)
+ON=(MATERIAL PART PART_DESIGN SKETCHER)
 mods=()
 for m in "${OFF[@]}"; do mods+=("-DBUILD_$m=OFF"); done
 for m in "${ON[@]}"; do mods+=("-DBUILD_$m=ON"); done
@@ -52,7 +52,12 @@ cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" \
   -DEIGEN3_INCLUDE_DIR="$PREFIX/include/eigen3" \
   -DOCC_INCLUDE_DIR="$PREFIX/include/opencascade" \
   -DOCC_LIBRARY_DIR="$PREFIX/lib" \
-  -DOpenCASCADE_DIR="$PREFIX/lib/cmake/opencascade"
+  -DOpenCASCADE_DIR="$PREFIX/lib/cmake/opencascade" \
+  -DICU_ROOT="$PREFIX" \
+  -DICU_INCLUDE_DIR="$PREFIX/include" \
+  -DICU_UC_LIBRARY_RELEASE="$PREFIX/lib/libicuuc.so" \
+  -DICU_I18N_LIBRARY_RELEASE="$PREFIX/lib/libicui18n.so" \
+  -DICU_DATA_LIBRARY_RELEASE="$PREFIX/lib/libicudata.so"
 cmake --build "$bdir" -j "$JOBS" -- -k 0
 cmake --install "$bdir"
 stamp_set freecad "$tag"

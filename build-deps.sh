@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ORDER=(eigen fmt yaml-cpp freetype xerces occt boost gl4es coin python pyside freecad)
+ORDER=(eigen fmt yaml-cpp freetype xerces occt boost gl4es coin python pyside icu freecad)
 
 if [[ $# -gt 0 ]]; then
   todo=("$@")
