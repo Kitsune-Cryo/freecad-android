@@ -26,6 +26,9 @@
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <TopoDS.hxx>
 #include <gp_Ax2.hxx>
+#include <BRepTools.hxx>
+#include <BRep_Builder.hxx>
+#include <sstream>
 
 #include <Inventor/SoDB.h>
 #include <Inventor/nodes/SoSeparator.h>
@@ -199,6 +202,22 @@ static PyObject *part_show(PyObject *, PyObject *args) {
     Py_RETURN_NONE;
     OCC_CATCH
 }
+// show_brep(text, (r, g, b)): display any shape exported with Part.Shape.exportBrepToString(),
+// which is how a real FreeCAD document hands its geometry to this viewer.
+static PyObject *part_show_brep(PyObject *, PyObject *args) {
+    const char *text;
+    float r = 0.6f, g = 0.64f, b = 0.68f;
+    if (!PyArg_ParseTuple(args, "s|(fff)", &text, &r, &g, &b)) return nullptr;
+    OCC_TRY
+    std::istringstream in(text);
+    TopoDS_Shape shape;
+    BRep_Builder builder;
+    BRepTools::Read(shape, in, builder);
+    if (shape.IsNull()) { PyErr_SetString(PyExc_ValueError, "empty or invalid BREP"); return nullptr; }
+    g_scene->addChild(shapeNode(shape, SbColor(r, g, b)));
+    Py_RETURN_NONE;
+    OCC_CATCH
+}
 static PyObject *part_clear(PyObject *, PyObject *) {
     g_scene->removeAllChildren();
     Py_RETURN_NONE;
@@ -220,6 +239,7 @@ static PyMethodDef part_methods[] = {
     {"show", part_show, METH_VARARGS, "show(shape, (r, g, b)=grey): add a shape to the 3D view."},
     {"log", part_log, METH_VARARGS, "Write a line to the Android log."},
     {"clear", part_clear, METH_NOARGS, "Remove every shape from the 3D view."},
+    {"show_brep", part_show_brep, METH_VARARGS, "show_brep(brep_text, (r, g, b)): display a shape given as BREP text."},
     {"panel_address", part_panel_address, METH_NOARGS, "Address of the side panel QWidget, for shiboken6.wrapInstance."},
     {nullptr, nullptr, 0, nullptr}};
 static PyModuleDef part_module = {PyModuleDef_HEAD_INIT, "part", "Minimal FreeCAD-like geometry API.", -1, part_methods};
@@ -240,28 +260,31 @@ static PyObject *PyInit_part() {
 }
 
 // ======================= Python setup =======================
-// Copies assets:/python (stdlib zip + lib-dynload) to app storage once per app version.
-static QString extractPython() {
-    const QString dest = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/python";
-    const QString stamp = dest + "/.stamp";
+// Copies assets:/<root> folders to app storage once per app version.
+static QString extractAssets(const QStringList &roots) {
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString stamp = base + "/.assets-stamp";
     QFile st(stamp);
     const QByteArray want = QByteArray(__DATE__ " " __TIME__);
-    if (st.open(QIODevice::ReadOnly) && st.readAll() == want) return dest;
+    if (st.open(QIODevice::ReadOnly) && st.readAll() == want) return base;
     st.close();
-    QDir(dest).removeRecursively();
-    QDirIterator it("assets:/python", QDir::Files, QDirIterator::Subdirectories);
     int n = 0;
-    while (it.hasNext()) {
-        const QString src = it.next();
-        const QString rel = src.mid(QString("assets:/python/").size());
-        QDir().mkpath(QFileInfo(dest + "/" + rel).path());
-        QFile::copy(src, dest + "/" + rel);
-        ++n;
+    for (const QString &root : roots) {
+        QDir(base + "/" + root).removeRecursively();
+        QDirIterator it("assets:/" + root, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString src = it.next();
+            const QString rel = src.mid(QString("assets:/").size());
+            QDir().mkpath(QFileInfo(base + "/" + rel).path());
+            QFile::copy(src, base + "/" + rel);
+            ++n;
+        }
     }
     if (st.open(QIODevice::WriteOnly)) st.write(want);
-    qInfo() << "py-part: extracted" << n << "Python files to" << dest;
-    return dest;
+    qInfo() << "py-part: extracted" << n << "files to" << base;
+    return base;
 }
+static QString extractPython() { return extractAssets({"python"}) + "/python"; }
 
 static bool runScript(const QString &home, const QString &script, bool sitePackages = false) {
     PyImport_AppendInittab("part", &PyInit_part);

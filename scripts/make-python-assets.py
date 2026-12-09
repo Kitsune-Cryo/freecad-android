@@ -12,6 +12,7 @@ import argparse, os, shutil, sys, zipfile
 ap = argparse.ArgumentParser()
 ap.add_argument("prefix"); ap.add_argument("series"); ap.add_argument("out")
 ap.add_argument("--site-packages"); ap.add_argument("--pyside-modules", default="QtCore")
+ap.add_argument("--freecad", help="FreeCAD install prefix: copies its Python modules and data to OUT/freecad")
 a = ap.parse_args()
 prefix, series, out = a.prefix, a.series, a.out
 lib = os.path.join(prefix, "lib", f"python{series}")
@@ -54,3 +55,18 @@ if a.site_packages:
                         ignore=shutil.ignore_patterns("*.pyi", "__pycache__"))
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(site) for f in fs)
     print(f"site-packages: shiboken6 + PySide6 {a.pyside_modules} ({size // 1024 // 1024} MB)")
+
+if a.freecad:
+    fc, fdst = a.freecad, os.path.join(out, "freecad")
+    shutil.rmtree(fdst, ignore_errors=True)
+    os.makedirs(os.path.join(fdst, "lib"))
+    # Python extension modules (FreeCAD.so, Part.so, ...). lib*.so go in the APK lib dir instead.
+    for f in os.listdir(os.path.join(fc, "lib")):
+        if f.endswith(".so") and not f.startswith("lib"):
+            shutil.copy(os.path.join(fc, "lib", f), os.path.join(fdst, "lib", f))
+    skip = shutil.ignore_patterns("__pycache__", "Test*", "*Gui*")
+    for d in ("Mod", "Ext", os.path.join("share", "Mod")):
+        if os.path.isdir(os.path.join(fc, d)):
+            shutil.copytree(os.path.join(fc, d), os.path.join(fdst, d), ignore=skip)
+    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(fdst) for f in fs)
+    print(f"freecad: modules + Mod/Ext/share ({size // 1024 // 1024} MB)")

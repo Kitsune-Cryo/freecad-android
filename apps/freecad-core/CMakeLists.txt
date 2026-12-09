@@ -1,0 +1,55 @@
+cmake_minimum_required(VERSION 3.22)
+project(freecad_core LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# FreeCAD's libraries need Qt Core, Xml, Network and Concurrent: linking them gets them deployed.
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL Xml Network Concurrent)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(DEPS_PREFIX "" CACHE PATH "Android dependency prefix")
+set(PY_SERIES "3.14" CACHE STRING "CPython series")
+set(LIBDIR "${DEPS_PREFIX}/lib")
+set(FCDIR "${DEPS_PREFIX}/freecad")
+set(TOOLS "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
+
+set(PKG "${CMAKE_BINARY_DIR}/android-package")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${TOOLS}/make-python-assets.py" "${DEPS_PREFIX}" "${PY_SERIES}" "${PKG}/assets"
+                        --freecad "${FCDIR}"
+                COMMAND_ERROR_IS_FATAL ANY)
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/fc.py" DESTINATION "${PKG}/assets")
+file(GLOB_RECURSE PYMODS "${PKG}/assets/python/*.so" "${PKG}/assets/freecad/lib/*.so")
+
+set(OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKBool TKFillet TKMesh TKShHealing)
+set(direct "")
+foreach(l ${OCCT_LIBS})
+  list(APPEND direct "${LIBDIR}/lib${l}.so")
+endforeach()
+list(APPEND direct "${LIBDIR}/libCoin.so" "${LIBDIR}/libGL.so" "${LIBDIR}/libpython${PY_SERIES}.so")
+
+set(READELF "${ANDROID_NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf")
+set(roots libFreeCADBase.so libFreeCADApp.so)
+foreach(f ${direct})
+  get_filename_component(n "${f}" NAME)
+  list(APPEND roots "${n}")
+endforeach()
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${TOOLS}/so-closure.py" "${READELF}" "${LIBDIR}:${FCDIR}/lib" ${roots} ${PYMODS}
+  OUTPUT_VARIABLE APK_LIBS COMMAND_ERROR_IS_FATAL ANY)
+# FreeCAD's Python modules (Part.so, ...) ship as assets; keep only real lib*.so in the APK lib dir.
+list(FILTER APK_LIBS EXCLUDE REGEX "/freecad/lib/[^l/][^/]*\\.so$")
+message(STATUS "Packaging: ${APK_LIBS}")
+
+qt_add_executable(freecad_core main.cpp)
+target_include_directories(freecad_core PRIVATE "${DEPS_PREFIX}/include" "${DEPS_PREFIX}/include/opencascade"
+                                                "${DEPS_PREFIX}/include/python${PY_SERIES}")
+target_link_libraries(freecad_core PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::Xml Qt6::Network Qt6::Concurrent ${direct})
+
+set_target_properties(freecad_core PROPERTIES
+    QT_ANDROID_PACKAGE_NAME "org.freecadandroid.core"
+    QT_ANDROID_APP_NAME "FreeCAD core test"
+    QT_ANDROID_MIN_SDK_VERSION 29
+    QT_ANDROID_TARGET_SDK_VERSION 35
+    QT_ANDROID_PACKAGE_SOURCE_DIR "${PKG}"
+    QT_ANDROID_EXTRA_LIBS "${APK_LIBS}")
