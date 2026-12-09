@@ -25,6 +25,11 @@ mods=()
 for m in "${OFF[@]}"; do mods+=("-DBUILD_$m=OFF"); done
 for m in "${ON[@]}"; do mods+=("-DBUILD_$m=ON"); done
 
+# FreeCAD links -lpthread on Unix; on Android pthreads live in libc. An empty stub satisfies the linker.
+stub="$WORK_DIR/stubs"
+mkdir -p "$stub"
+"$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" rc "$stub/libpthread.a"
+
 log "Building FreeCAD $tag (no GUI) for $ABI"
 bdir="$WORK_DIR/freecad"
 mkdir -p "$bdir"
@@ -34,6 +39,9 @@ cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" \
   -DCMAKE_FIND_ROOT_PATH="$PREFIX;$QT_ANDROID" \
   -DQT_HOST_PATH="$QT_HOST" \
   -DBUILD_GUI=OFF \
+  -DCMAKE_SHARED_LINKER_FLAGS="-L$stub" \
+  -DCMAKE_MODULE_LINKER_FLAGS="-L$stub" \
+  -DCMAKE_EXE_LINKER_FLAGS="-L$stub" \
   -DCMAKE_PROJECT_INCLUDE="$ROOT/patches/freecad/project-include.cmake" \
   -DENABLE_DEVELOPER_TESTS=OFF \
   -DFREECAD_CHECK_PIVY=OFF \
