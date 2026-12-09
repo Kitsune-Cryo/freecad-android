@@ -29,9 +29,9 @@ cd "$PREFIX/lib"
 for l in icudata icuuc icui18n icuio; do
   [[ -e lib$l.so ]] || continue
   real=$(readlink -f lib$l.so)
-  cp "$real" lib$l.so.tmp
+  cp "$real" "tmp-$l"
   rm -f lib$l.so lib$l.so.*
-  mv lib$l.so.tmp lib$l.so
+  mv "tmp-$l" lib$l.so
   patchelf --set-soname lib$l.so lib$l.so
 done
 for f in libicu*.so; do
