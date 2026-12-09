@@ -98,6 +98,14 @@ jobs:
       - name: Unpack dependencies
         run: mkdir -p build/prefix && tar -C build/prefix -xzf deps-$ABI.tar.gz
 
+      # Test APKs ship stripped libraries (Gradle only strips when its NDK version matches).
+      - name: Strip native libraries
+        run: |
+          S="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          du -sh build/prefix/$ABI/lib build/prefix/$ABI/site-packages
+          find build/prefix/$ABI -name '*.so' -type f -exec "$S" --strip-unneeded {} +
+          du -sh build/prefix/$ABI/lib build/prefix/$ABI/site-packages
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
