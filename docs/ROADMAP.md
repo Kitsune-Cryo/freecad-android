@@ -44,7 +44,7 @@ Goal: Coin3D renders a scene in an Android window.
 
 - [x] CPython 3.13.18 for Android, built with CPython's own `Android/android.py`
 - [x] Embed CPython in a Qt Android app, run a script: `apps/py-part` (stdlib as a zip in the APK assets, a C++ `part` module calling OCCT, the script builds and shows a part). Works on Oppo Find N5
-- [x] Shiboken6 / PySide6 for Android: the official 6.12.1 Android wheels (abi3, linked to CPython 3.14) work. `apps/pyside-panel`: a Python task panel with PySide6 widgets rebuilds an OCCT part live, on an Oppo Find N5
+- [x] Shiboken6 / PySide6 for Android: the official 6.12.1 Android wheels (abi3, linked to CPython 3.14) work. `apps/pyside-panel`: a Python task panel with PySide6 widgets rebuilds an OCCT part live, on an Oppo Find N5 folded and unfolded (touch sliders, compact layout for narrow screens)
 - [ ] `QOpenGLWidget` with Coin3D over gl4es (the `QOpenGLWindow` + `createWindowContainer` path works)
 - [ ] pivy (SWIG bindings for Coin3D)
 
