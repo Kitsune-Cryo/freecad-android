@@ -20,5 +20,6 @@ target_link_libraries(coin_cube PRIVATE
 set_target_properties(coin_cube PROPERTIES
     QT_ANDROID_PACKAGE_NAME "org.freecadandroid.coincube"
     QT_ANDROID_APP_NAME "Coin3D test"
+    QT_ANDROID_MIN_SDK_VERSION 29
     QT_ANDROID_TARGET_SDK_VERSION 35
     QT_ANDROID_EXTRA_LIBS "${DEPS_PREFIX}/lib/libCoin.so;${DEPS_PREFIX}/lib/libGL.so;${DEPS_PREFIX}/lib/libfreetype.so")

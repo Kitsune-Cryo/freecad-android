@@ -20,7 +20,8 @@ Goal: every non-graphical library FreeCAD links to, built for arm64-v8a.
 - [x] Eigen 3.4 (headers)
 - [x] fmt 11
 - [x] yaml-cpp 0.8
-- [ ] Boost: list the compiled components FreeCAD 1.1 / 26.x actually needs, then write a recipe (**good first issue**)
+- [x] Boost 1.86: compiled `program_options`, `regex`, `thread`, `date_time` (from FreeCAD's `SetupBoost.cmake`) plus header-only libraries
+- [ ] Check the header-only Boost list against every `#include <boost/...>` in FreeCAD (**good first issue**)
 - [ ] ICU or confirm it is not needed
 - [ ] Smoke test: a tiny NDK program that links OCCT and builds a box, run with `adb shell` (**good first issue**)
 
@@ -28,8 +29,10 @@ Goal: every non-graphical library FreeCAD links to, built for arm64-v8a.
 
 Goal: Coin3D renders a scene in an Android window.
 
-- [ ] Build gl4es for Android and expose desktop GL 2.1 headers
-- [ ] Build Coin3D 4.0.x against gl4es
+- [x] Build gl4es for Android and expose desktop GL 2.1 headers
+- [ ] Build Coin3D (master, EGL backend) against gl4es
+- [ ] `apps/coin-cube`: Qt test app rendering a Coin3D scene, built as an APK by CI
+- [ ] Coin3D extensions: make Coin resolve GL functions through gl4es, not EGL (likely needed at runtime)
 - [ ] Alternative track: Mesa Zink (OpenGL over Vulkan), compare stability and speed
 - [ ] Minimal Qt 6 app showing a Coin3D scene through Quarter (FreeCAD bundles Quarter)
 - [ ] Decision record: gl4es vs Zink

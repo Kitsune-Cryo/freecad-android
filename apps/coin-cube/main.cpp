@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QOpenGLWindow>
 #include <QOpenGLContext>
+#include <QOpenGLFunctions>
 #include <QSurfaceFormat>
 #include <QTimer>
 #include <QElapsedTimer>
