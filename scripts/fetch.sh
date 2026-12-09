@@ -1,0 +1,24 @@
+# shellcheck shell=bash
+# fetch <name> <url> [sha256]
+# Downloads the archive once into build/src and extracts it to build/src/<name>.
+# Prints the extracted directory.
+fetch() {
+  local name="$1" url="$2" sum="${3:-}"
+  local archive="$SRC_DIR/$name.archive"
+  local dest="$SRC_DIR/$name"
+  if [[ ! -f "$archive" ]]; then
+    curl -fL --retry 3 --retry-delay 5 -o "$archive.part" "$url" >&2
+    mv "$archive.part" "$archive"
+  fi
+  if [[ -n "$sum" ]]; then
+    echo "$sum  $archive" | sha256sum -c - >&2
+  else
+    echo "note: no checksum pinned for $name ($(sha256sum "$archive" | cut -d' ' -f1))" >&2
+  fi
+  if [[ ! -d "$dest" ]]; then
+    mkdir -p "$dest.tmp"
+    tar -xf "$archive" -C "$dest.tmp" --strip-components=1
+    mv "$dest.tmp" "$dest"
+  fi
+  printf '%s' "$dest"
+}

@@ -1,0 +1,68 @@
+# Roadmap
+
+Each phase ends with something that can be checked by CI or on a device. Items marked **good first issue** are self-contained.
+
+## Phase 0: Infrastructure ✅ (in progress)
+
+- [x] NDK toolchain setup (`scripts/env.sh`), arm64-v8a, API 28
+- [x] Recipe system (`deps/*.sh`, `build-deps.sh`)
+- [x] GitHub Actions workflow building all recipes and publishing the prefix as an artifact
+- [ ] Cache the prefix between CI runs per recipe
+- [ ] Pin SHA-256 checksums for every source archive (**good first issue**)
+
+## Phase 1: C/C++ dependencies
+
+Goal: every non-graphical library FreeCAD links to, built for arm64-v8a.
+
+- [ ] FreeType 2.13.x
+- [ ] Xerces-C 3.2.x (no network, in-memory messages)
+- [ ] OpenCASCADE 7.8.x (no Draw/Tcl, GLES2)
+- [ ] Eigen 3.4 (headers)
+- [ ] fmt 11
+- [ ] yaml-cpp 0.8
+- [ ] Boost: list the compiled components FreeCAD 1.1 / 26.x actually needs, then write a recipe (**good first issue**)
+- [ ] ICU or confirm it is not needed
+- [ ] Smoke test: a tiny NDK program that links OCCT and builds a box, run with `adb shell` (**good first issue**)
+
+## Phase 2: Graphics (the hard part)
+
+Goal: Coin3D renders a scene in an Android window.
+
+- [ ] Build gl4es for Android and expose desktop GL 2.1 headers
+- [ ] Build Coin3D 4.0.x against gl4es
+- [ ] Alternative track: Mesa Zink (OpenGL over Vulkan), compare stability and speed
+- [ ] Minimal Qt 6 app showing a Coin3D scene through Quarter (FreeCAD bundles Quarter)
+- [ ] Decision record: gl4es vs Zink
+
+## Phase 3: Python
+
+- [ ] CPython 3.13 for Android (official support since 3.13)
+- [ ] Embed CPython in a Qt Android app, run a script
+- [ ] Shiboken6 / PySide6 for Android: build and test (or document why not)
+- [ ] pivy (SWIG bindings for Coin3D)
+
+## Phase 4: Minimal FreeCAD
+
+Goal: FreeCAD starts on a tablet with Part, Part Design, Sketcher and Spreadsheet.
+
+- [ ] CMake toolchain wrapper for FreeCAD with `BUILD_FEM=OFF`, `BUILD_CAM=OFF`, `BUILD_BIM=OFF`, `BUILD_TECHDRAW=OFF` and the rest of the optional workbenches off
+- [ ] Patches needed in FreeCAD sources, kept small and upstreamable
+- [ ] Package with `androiddeployqt`: Python stdlib, `Mod/` files and resources as assets
+- [ ] First launch on a real device
+
+## Phase 5: Tablet usability
+
+- [ ] Open and save through the Android file picker (Storage Access Framework)
+- [ ] Default to the Gesture navigation style (touch gestures)
+- [ ] UI scale and toolbar size for touch, stylus support
+- [ ] Performance pass on mid-range tablets
+
+## Phase 6: Distribution
+
+- [ ] Signed release APKs on GitHub Releases
+- [ ] F-Droid / IzzyOnDroid submission
+- [ ] Track upstream releases (three per year)
+
+## Coordination
+
+Before Phase 4, present the project on the FreeCAD forum to align with upstream and avoid divergent patches.

@@ -1,0 +1,57 @@
+name: Android dependencies
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ABI: arm64-v8a
+      API: "28"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          echo "ANDROID_NDK_ROOT=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - name: Show toolchain
+        run: |
+          echo "NDK: $ANDROID_NDK_ROOT"
+          cat "$ANDROID_NDK_ROOT/source.properties"
+          cmake --version | head -1
+
+      - name: Cache sources and prefix
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/src
+            build/prefix
+          key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}
+          restore-keys: |
+            deps-${{ env.ABI }}-${{ env.API }}-
+
+      - name: Build dependencies
+        run: ./build-deps.sh
+
+      - name: Check binaries are arm64 Android
+        run: |
+          ls build/prefix/$ABI/lib | head -50
+          file build/prefix/$ABI/lib/libTKernel.so
+          file build/prefix/$ABI/lib/libTKernel.so | grep -q "ARM aarch64"
+
+      - name: Package prefix
+        run: tar -C build/prefix -czf deps-$ABI.tar.gz $ABI
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deps-${{ env.ABI }}
+          path: deps-${{ env.ABI }}.tar.gz
+          retention-days: 14
