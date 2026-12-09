@@ -184,7 +184,7 @@ protected:
         camera->position.setValue(0.f, -120.f, 90.f);
         camera->pointAt(SbVec3f(0, 0, 2.5f), SbVec3f(0, 0, 1));
         spin->rotation.setValue(SbRotation::identity());
-        camera->viewAll(root, vp, 1.25f);
+        camera->viewAll(root, vp, w < h ? 0.9f : 1.15f);  // tighter on portrait screens
     }
     void paintGL() override {
         const float t = timer.elapsed() / 1000.f;

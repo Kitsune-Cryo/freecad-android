@@ -16,7 +16,11 @@ if stamp_ok python "$tag"; then log "python $tag already installed, skipping"; e
 src=$(fetch_git python "$PYTHON_GIT" "$tag")
 log "Building CPython $tag for $ABI"
 host=aarch64-linux-android
-( cd "$src" && python3 Android/android.py build "$host" )
+( cd "$src"
+  python3 Android/android.py configure-build
+  python3 Android/android.py make-build
+  python3 Android/android.py configure-host "$host"
+  python3 Android/android.py make-host "$host" )
 
 out="$src/cross-build/$host/prefix"
 ls "$out" "$out/lib" >&2

@@ -8,6 +8,12 @@ import os, re, subprocess, sys
 
 readelf, libdir, roots = sys.argv[1], sys.argv[2], sys.argv[3:]
 seen, todo = [], list(roots)
+extra = []  # roots given as paths outside LIBDIR: scanned for NEEDED, not listed themselves
+for r in list(todo):
+    if "/" in r:
+        todo.remove(r)
+        out = subprocess.run([readelf, "-d", r], capture_output=True, text=True, check=True).stdout
+        todo += re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", out)
 while todo:
     name = todo.pop(0)
     path = os.path.join(libdir, name)
