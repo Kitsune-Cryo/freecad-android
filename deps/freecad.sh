@@ -47,10 +47,8 @@ cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" \
   -DCMAKE_PROJECT_INCLUDE="$ROOT/patches/freecad/project-include.cmake" \
   -DENABLE_DEVELOPER_TESTS=OFF \
   -DFREECAD_CHECK_PIVY=OFF \
-  -DFREECAD_USE_FREETYPE=ON \
-  -DFREETYPE_INCLUDE_DIR_ft2build="$PREFIX/include/freetype2" \
-  -DFREETYPE_INCLUDE_DIR_freetype2="$PREFIX/include/freetype2" \
-  -DFREETYPE_LIBRARY="$PREFIX/lib/libfreetype.so" \
+  -DFREECAD_USE_FREETYPE=OFF \
+  -DCMAKE_CXX_FLAGS="-I$PREFIX/include/freetype2" \
   -DFREECAD_VERSION_INCLUDE_GIT=OFF \
   -DINSTALL_TO_SITEPACKAGES=OFF \
   -DBUILD_DYNAMIC_LINK_PYTHON=ON \

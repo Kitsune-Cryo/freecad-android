@@ -54,3 +54,12 @@ FreeCAD is LGPL-2.1-or-later. Qt is used under LGPL-3 (dynamic linking, which `a
 - **Tagged heap pointers.** Android 11+ tags native heap pointers in the top byte (`0xB4…`). An address passed to Python as an integer overflows `shiboken6.wrapInstance` whether it is sent signed or unsigned. Look objects up through Qt instead (`QApplication.allWidgets()`, `findChild`), or set `android:allowNativeHeapPointerTagging="false"` in the manifest. FreeCAD's own C++ wrappers (`Gui/PythonWrapper`) build PySide objects from C++ pointers directly and are not affected, but Python scripts that round-trip addresses through `int` are.
 - **Uncompressed native libraries.** Recent Android Gradle plugins store `lib/*.so` uncompressed (`extractNativeLibs=false`): APKs are 2–3× larger but install without extracting.
 - **OpenGL views in widget apps.** A `QOpenGLWindow` embedded with `QWidget::createWindowContainer` works with Coin3D over gl4es; `QOpenGLWidget` is still being tested.
+
+## FreeCAD 26.3 build notes (no GUI)
+
+- `find_package(ICU uc i18n)` is unconditional: ICU is built from source (`deps/icu.sh`), its libraries renamed to unversioned sonames.
+- Qt LinguistTools is only looked up with `BUILD_GUI=ON`, but `src/App` calls `qt_add_translation()`: loaded through `CMAKE_PROJECT_INCLUDE` (`patches/freecad/project-include.cmake`).
+- Qt for Android's `rcc` has no zstd: `-DFREECAD_RCC_COMPRESSION_ALGO=zlib`.
+- `-lpthread` is linked on Unix; Android has pthreads in libc: an empty `libpthread.a` stub.
+- Spreadsheet requires Draft in 26.x; left out of the first build.
+- `FREECAD_USE_FREETYPE=ON` requires HarfBuzz; with it OFF, Part still includes `ft2build.h`, so the FreeType include directory is added to the flags.
