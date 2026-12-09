@@ -42,8 +42,8 @@ Goal: Coin3D renders a scene in an Android window.
 
 ## Phase 3: Python
 
-- [ ] CPython 3.13 for Android (official support since 3.13)
-- [ ] Embed CPython in a Qt Android app, run a script
+- [x] CPython 3.13.18 for Android, built with CPython's own `Android/android.py`
+- [x] Embed CPython in a Qt Android app, run a script: `apps/py-part` (stdlib as a zip in the APK assets, a C++ `part` module calling OCCT, the script builds and shows a part). Works on Oppo Find N5
 - [ ] Shiboken6 / PySide6 for Android: build and test (or document why not)
 - [ ] pivy (SWIG bindings for Coin3D)
 
