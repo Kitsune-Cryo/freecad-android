@@ -13,7 +13,7 @@ fi
 export ANDROID_NDK_ROOT
 
 export ABI="${ABI:-arm64-v8a}"
-export API="${API:-28}"
+export API="${API:-29}"
 export JOBS="${JOBS:-$(nproc)}"
 
 export SRC_DIR="$ROOT/build/src"

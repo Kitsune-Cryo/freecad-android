@@ -3,7 +3,6 @@
 # Linked against gl4es' libGL for the desktop GL API, and Android's EGL for contexts.
 source "$(dirname "$0")/../scripts/env.sh"
 src=$(fetch_git coin "$COIN_GIT" "$COIN_VERSION")
-git ls-remote --tags --refs "$COIN_GIT" | tail -5 >&2 || true
 cmake_build coin "$COIN_VERSION" "$src" \
   -DCOIN_BUILD_TESTS=OFF -DCOIN_BUILD_DOCUMENTATION=OFF \
   -DCOIN_BUILD_GLX=OFF -DCOIN_BUILD_EGL=ON \

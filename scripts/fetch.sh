@@ -31,7 +31,14 @@ fetch_git() {
   local dest="$SRC_DIR/$name"
   if [[ ! -d "$dest/.git" ]]; then
     rm -rf "$dest"
-    git clone --depth 1 --branch "$ref" --recurse-submodules --shallow-submodules "$url" "$dest" >&2
+    if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+      git init -q "$dest" >&2
+      git -C "$dest" fetch -q --depth 1 "$url" "$ref" >&2
+      git -C "$dest" checkout -q FETCH_HEAD >&2
+      git -C "$dest" submodule update -q --init --recursive --depth 1 >&2
+    else
+      git clone --depth 1 --branch "$ref" --recurse-submodules --shallow-submodules "$url" "$dest" >&2
+    fi
   fi
   echo "note: $name at $(git -C "$dest" rev-parse HEAD) ($ref)" >&2
   printf '%s' "$dest"

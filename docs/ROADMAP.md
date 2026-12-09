@@ -4,7 +4,7 @@ Each phase ends with something that can be checked by CI or on a device. Items m
 
 ## Phase 0: Infrastructure ✅
 
-- [x] NDK toolchain setup (`scripts/env.sh`), arm64-v8a, API 28
+- [x] NDK toolchain setup (`scripts/env.sh`), arm64-v8a, API 29
 - [x] Recipe system (`deps/*.sh`, `build-deps.sh`)
 - [x] GitHub Actions workflow building all recipes and publishing the prefix as an artifact
 - [x] Cache the prefix between CI runs (kept even when a recipe fails)

@@ -3,7 +3,7 @@
 ## Target
 
 - ABI: `arm64-v8a` only (almost every current tablet)
-- Minimum Android API: **28** (Android 9). Bionic gains `iconv` at API 28, which Xerces-C and others can use.
+- Minimum Android API: **29** (Android 10). Coin3D's EGL backend needs the EGL 1.5 entry points (`eglGetPlatformDisplay`…) that Android exports from API 29. Bionic also has `iconv` from API 28.
 - NDK: r26 or newer. CI uses the latest NDK on GitHub's `ubuntu-24.04` runners (r30 as of December 2026)
 - STL: `c++_shared` (Qt for Android uses it, every library must agree)
 - Upstream target: FreeCAD 1.1 / 26.x with Qt 6
