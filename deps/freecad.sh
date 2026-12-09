@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# FreeCAD, phase 4a: the core without GUI (Base, App) and the modules of a first tablet build:
+# Material, Part, Sketcher, PartDesign, Spreadsheet. Everything else is off.
+source "$(dirname "$0")/../scripts/env.sh"
+source "$ROOT/scripts/install-qt.sh"
+
+tag="${FREECAD_VERSION:-}"
+if [[ -z "$tag" ]]; then
+  tag=$(git ls-remote --tags --refs "$FREECAD_GIT" | grep -oE 'refs/tags/[0-9]+\.[0-9]+(\.[0-9]+)?$' \
+        | sed 's|refs/tags/||' | sort -V | tail -1)
+fi
+echo "note: FreeCAD tag $tag" >&2
+if stamp_ok freecad "$tag"; then log "freecad $tag already installed, skipping"; exit 0; fi
+src=$(fetch_git freecad "$FREECAD_GIT" "$tag")
+
+# The build runs Python scripts on the host (code generators) and links the Android libpython.
+HOSTPY=$(command -v python3.14 || command -v python3)
+PYSER="${PYTHON_SERIES:-3.14}"
+
+OFF=(ADDONMGR ASSEMBLY BIM CAM DRAFT FEM FLAT_MESH HELP IMPORT INSPECTION MESH MESH_PART MEASURE
+     OPENSCAD PLOT POINTS REVERSEENGINEERING ROBOT SHOW START SURFACE TECHDRAW TEST TUX WEB
+     JTREADER TEMPLATE MATERIAL_EXTERNAL)
+ON=(MATERIAL PART PART_DESIGN SKETCHER SPREADSHEET)
+mods=()
+for m in "${OFF[@]}"; do mods+=("-DBUILD_$m=OFF"); done
+for m in "${ON[@]}"; do mods+=("-DBUILD_$m=ON"); done
+
+log "Building FreeCAD $tag (no GUI) for $ABI"
+bdir="$WORK_DIR/freecad"
+mkdir -p "$bdir"
+cmake -S "$src" -B "$bdir" "${CMAKE_ANDROID[@]}" \
+  -DCMAKE_INSTALL_PREFIX="$PREFIX/freecad" \
+  -DCMAKE_PREFIX_PATH="$PREFIX;$QT_ANDROID" \
+  -DCMAKE_FIND_ROOT_PATH="$PREFIX;$QT_ANDROID" \
+  -DQT_HOST_PATH="$QT_HOST" \
+  -DBUILD_GUI=OFF \
+  -DENABLE_DEVELOPER_TESTS=OFF \
+  -DFREECAD_CHECK_PIVY=OFF \
+  -DFREECAD_USE_FREETYPE=OFF \
+  -DFREECAD_VERSION_INCLUDE_GIT=OFF \
+  -DINSTALL_TO_SITEPACKAGES=OFF \
+  -DBUILD_DYNAMIC_LINK_PYTHON=ON \
+  "${mods[@]}" \
+  -DPython3_EXECUTABLE="$HOSTPY" \
+  -DPython3_INCLUDE_DIR="$PREFIX/include/python$PYSER" \
+  -DPython3_LIBRARY="$PREFIX/lib/libpython$PYSER.so" \
+  -DPYTHON_EXECUTABLE="$HOSTPY" \
+  -DPYTHON_INCLUDE_DIR="$PREFIX/include/python$PYSER" \
+  -DPYTHON_LIBRARY="$PREFIX/lib/libpython$PYSER.so" \
+  -DXercesC_INCLUDE_DIR="$PREFIX/include" \
+  -DXercesC_LIBRARY="$PREFIX/lib/libxerces-c.so" \
+  -DEIGEN3_INCLUDE_DIR="$PREFIX/include/eigen3" \
+  -DOCC_INCLUDE_DIR="$PREFIX/include/opencascade" \
+  -DOCC_LIBRARY_DIR="$PREFIX/lib" \
+  -DOpenCASCADE_DIR="$PREFIX/lib/cmake/opencascade"
+cmake --build "$bdir" -j "$JOBS" -- -k 0
+cmake --install "$bdir"
+stamp_set freecad "$tag"

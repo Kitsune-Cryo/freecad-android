@@ -16,6 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Restore Qt
+        uses: actions/cache@v4
+        with:
+          path: build/qt
+          key: qt-6.12.1-android-arm64
+
       - name: Tools
         run: |
           sudo apt-get update
@@ -35,6 +45,7 @@ jobs:
           path: |
             build/src
             build/prefix
+            build/work/freecad
           key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}-${{ github.run_id }}
           restore-keys: |
             deps-${{ env.ABI }}-${{ env.API }}-
@@ -50,6 +61,7 @@ jobs:
           path: |
             build/src
             build/prefix
+            build/work/freecad
           key: deps-${{ env.ABI }}-${{ env.API }}-${{ hashFiles('deps/**', 'scripts/**', 'build-deps.sh') }}-${{ github.run_id }}
 
       - name: Check binaries are arm64 Android
