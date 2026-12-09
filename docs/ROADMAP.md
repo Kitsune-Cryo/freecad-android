@@ -23,7 +23,7 @@ Goal: every non-graphical library FreeCAD links to, built for arm64-v8a.
 - [x] Boost 1.86: compiled `program_options`, `regex`, `thread`, `date_time` (from FreeCAD's `SetupBoost.cmake`) plus header-only libraries
 - [ ] Check the header-only Boost list against every `#include <boost/...>` in FreeCAD (**good first issue**)
 - [ ] ICU or confirm it is not needed
-- [ ] Smoke test: a tiny NDK program that links OCCT and builds a box, run with `adb shell` (**good first issue**)
+- [x] Smoke test on a device: `apps/occt-part` builds the tutorial plate with OCCT (box, fillets, boolean cut), meshes it and shows it with Coin3D, smoothly on an Oppo Find N5
 
 ## Phase 2: Graphics (the hard part)
 
