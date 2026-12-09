@@ -28,43 +28,52 @@ panel.setStyleSheet("""
     QLabel { color: #eaf5fb; }
     QLabel[role="value"] { color: #ffffff; font-weight: bold; }
     QLabel[role="error"] { color: #ffb3b9; }
-    QSlider { min-height: 64px; }
+    QSlider { min-height: 60px; }
     QSlider::groove:horizontal { height: 10px; background: #24405e; border-radius: 5px; }
     QSlider::sub-page:horizontal { background: #7cc4ec; border-radius: 5px; }
     QSlider::handle:horizontal { background: #e63946; width: 44px; margin: -17px 0; border-radius: 22px; }
 """)
 
 outer = QtWidgets.QVBoxLayout(panel)
-outer.setContentsMargins(28, 20, 28, 20)
+outer.setContentsMargins(20, 14, 20, 14)
 outer.setSpacing(4)
 
 title = QtWidgets.QLabel("Plaque paramétrique")
-scaled_font(title, 1.5, bold=True)
+scaled_font(title, 1.3, bold=True)
 outer.addWidget(title)
 note = QtWidgets.QLabel("Panneau en Python (PySide6) · géométrie OpenCASCADE · vue Coin3D")
 note.setWordWrap(True)
 scaled_font(note, 0.85)
 outer.addWidget(note)
-outer.addSpacing(10)
+outer.addSpacing(6)
 
 params = {}
 
 
+grid = QtWidgets.QGridLayout()
+grid.setHorizontalSpacing(18)
+grid.setVerticalSpacing(2)
+grid.setColumnStretch(1, 1)
+outer.addLayout(grid)
+
+
 def add_param(key, label, lo, hi, value, step, unit="mm", decimals=1):
-    """A label with the live value, and a slider under it. Values are stored in 'step' units."""
-    row = QtWidgets.QHBoxLayout()
+    """One row: name and live value on the left, slider on the right. Values are stored in 'step' units."""
+    r = grid.rowCount()
     name = QtWidgets.QLabel(label)
     val = QtWidgets.QLabel()
     val.setProperty("role", "value")
-    val.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
-    row.addWidget(name)
-    row.addWidget(val, 1)
-    outer.addLayout(row)
+    texts = QtWidgets.QVBoxLayout()
+    texts.setSpacing(0)
+    texts.addWidget(name)
+    texts.addWidget(val)
+    grid.addLayout(texts, r, 0)
     s = QtWidgets.QSlider(QtCore.Qt.Horizontal)
     s.setRange(round(lo / step), round(hi / step))
     s.setValue(round(value / step))
     s.setPageStep(max(1, round((hi - lo) / step / 10)))
-    outer.addWidget(s)
+    s.setMinimumWidth(140)
+    grid.addWidget(s, r, 1)
 
     def current():
         return s.value() * step
@@ -119,8 +128,8 @@ add_param("R", "Rayon des angles", 0, 15, 5, 0.5)
 add_param("n", "Nombre de trous", 0, 6, 3, 1, unit="", decimals=0)
 add_param("D", "Diamètre des trous", 3, 12, 6.5, 0.5)
 
-outer.addSpacing(12)
-scaled_font(volume, 1.3, bold=True)
+outer.addSpacing(6)
+scaled_font(volume, 1.2, bold=True)
 outer.addWidget(volume)
 outer.addWidget(status)
 outer.addStretch(1)

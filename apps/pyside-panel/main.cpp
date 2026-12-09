@@ -177,7 +177,7 @@ protected:
     void resizeEvent(QResizeEvent *e) override {
         const bool portrait = e->size().width() < e->size().height();
         box->setDirection(portrait ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
-        if (portrait) { panel->setMaximumWidth(QWIDGETSIZE_MAX); panel->setMaximumHeight(e->size().height() * 45 / 100); }
+        if (portrait) { panel->setMaximumWidth(QWIDGETSIZE_MAX); panel->setMaximumHeight(e->size().height() * 55 / 100); }
         else { panel->setMaximumHeight(QWIDGETSIZE_MAX); panel->setMaximumWidth(qMax(300, e->size().width() * 32 / 100)); }
         QWidget::resizeEvent(e);
     }
@@ -202,8 +202,8 @@ int main(int argc, char **argv) {
     auto *area = new QWidget;
     auto *areaLay = new QVBoxLayout(area);
     auto *btnRow = new QHBoxLayout;
-    auto *btnWidget = new QPushButton("3D : QOpenGLWidget");
-    auto *btnWindow = new QPushButton("3D : fenêtre native");
+    auto *btnWidget = new QPushButton("3D widget");
+    auto *btnWindow = new QPushButton("3D natif");
     for (auto *b : {btnWidget, btnWindow}) { b->setMinimumHeight(56); b->setEnabled(false); btnRow->addWidget(b); }
     areaLay->addLayout(btnRow);
     g_console = new QPlainTextEdit;
@@ -231,8 +231,11 @@ int main(int argc, char **argv) {
         btnWidget->setEnabled(true);
         btnWindow->setEnabled(true);
         if (ok) {
-            g_console->setMaximumHeight(g_console->fontMetrics().height() * 4);  // keep it, but small
             btnWindow->click();  // the 3D path known to work on devices
+            // Narrow screens (folded phone): the test buttons and the console only take room now.
+            btnWidget->hide();
+            btnWindow->hide();
+            g_console->hide();
         }
     });
 
