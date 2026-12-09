@@ -48,3 +48,9 @@ CPython 3.13 lists Android as a supported platform (PEP 738), with an official b
 ## Licenses
 
 FreeCAD is LGPL-2.1-or-later. Qt is used under LGPL-3 (dynamic linking, which `androiddeployqt` does). OCCT is LGPL-2.1 with exception. Coin3D is BSD-3. gl4es is MIT. Each release APK must ship the license texts and point to the exact sources.
+
+## Android pitfalls found on devices
+
+- **Tagged heap pointers.** Android 11+ tags native heap pointers in the top byte (`0xB4…`). An address passed to Python as an integer overflows `shiboken6.wrapInstance` whether it is sent signed or unsigned. Look objects up through Qt instead (`QApplication.allWidgets()`, `findChild`), or set `android:allowNativeHeapPointerTagging="false"` in the manifest. FreeCAD's own C++ wrappers (`Gui/PythonWrapper`) build PySide objects from C++ pointers directly and are not affected, but Python scripts that round-trip addresses through `int` are.
+- **Uncompressed native libraries.** Recent Android Gradle plugins store `lib/*.so` uncompressed (`extractNativeLibs=false`): APKs are 2–3× larger but install without extracting.
+- **OpenGL views in widget apps.** A `QOpenGLWindow` embedded with `QWidget::createWindowContainer` works with Coin3D over gl4es; `QOpenGLWidget` is still being tested.

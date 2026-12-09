@@ -4,7 +4,10 @@ import part
 import shiboken6
 from PySide6 import QtCore, QtGui, QtWidgets
 
-panel = shiboken6.wrapInstance(part.panel_address(), QtWidgets.QWidget)
+# Find the panel through Qt itself. shiboken6.wrapInstance(address) cannot take Android's tagged
+# heap pointers (top byte 0xB4): the value overflows both the signed and unsigned conversion.
+app = QtWidgets.QApplication.instance()
+panel = next(w for w in app.allWidgets() if w.objectName() == "panel")
 print("PySide6", QtCore.qVersion(), "shiboken6", shiboken6.__version__)
 
 pal = panel.palette()
