@@ -24,6 +24,7 @@ host=aarch64-linux-android
 
 out="$src/cross-build/$host/prefix"
 ls "$out" "$out/lib" >&2
+ls "$out/lib" | grep -E "^libpython" >&2 || true
 mkdir -p "$PREFIX/lib" "$PREFIX/include"
 cp -a "$out"/lib/*.so "$PREFIX/lib/"
 cp -a "$out/lib/python$PYTHON_SERIES" "$PREFIX/lib/"
