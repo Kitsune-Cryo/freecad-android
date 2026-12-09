@@ -56,7 +56,7 @@ jobs:
         run: |
           ls build/prefix/$ABI/lib | head -50
           file build/prefix/$ABI/lib/libTKernel.so
-          file build/prefix/$ABI/lib/libTKernel.so | grep -q "ARM aarch64"
+          for l in libTKernel libboost_thread libGL libCoin; do f=$(ls build/prefix/$ABI/lib/$l.so* | head -1); file "$f"; file "$f" | grep -q "ARM aarch64"; done
 
       - name: Package prefix
         run: tar -C build/prefix -czf deps-$ABI.tar.gz $ABI
