@@ -1,29 +1,38 @@
 # Runs inside the Android app: the real FreeCAD 26.3 (no GUI), driven from Python.
 # Builds the level-1 tutorial plate the PartDesign way, saves an .FCStd, and shows the result.
+#
+# On the device, "import FreeCAD" removes names from __main__ (part, time, ...) and takes over
+# sys.stdout/stderr. So import it first, keep what we need on the sys module, and only then
+# define everything else.
+import os, sys, time
+sys.path.append(os.path.join(os.environ["HOME"], "freecad", "lib"))  # HOME: app storage, set by main.cpp
+sys._android = (sys.stdout, time.time())
+try:
+    import FreeCAD
+    _err = None
+except BaseException:
+    import traceback
+    _err = traceback.format_exc()
 import os, sys, time, traceback
-# On the device, importing FreeCAD removed the name "part" from __main__ and took over
-# sys.stdout/stderr. So bind the viewer's functions as default arguments and
-# put our output streams back after the import.
 import part as _viewer
-_out = sys.stdout
+sys.stdout = sys.stderr = sys._android[0]
+_t0 = sys._android[1]
 
 
 def say(*a, _log=_viewer.log):
     _log(" ".join(str(x) for x in a))
 
-base = os.environ["HOME"]  # app storage, set by main.cpp
-sys.path.append(os.path.join(base, "freecad", "lib"))
+
+if _err:
+    for _line in _err.splitlines():
+        say("! " + _line)
+    raise RuntimeError("import FreeCAD failed")
+say("import FreeCAD OK in", round(time.time() - _t0, 2), "s")
+base = os.environ["HOME"]
 
 
-
-def main(say=say, _viewer=_viewer, _out=_out, _g=globals()):
-    t0 = time.time()
-    before = set(_g)
+def main(say=say, _viewer=_viewer, os=os, time=time, base=base, t0=_t0):
     import FreeCAD as App
-    sys.stdout = sys.stderr = _out
-    gone = sorted(before - set(_g))
-    if gone:
-        say("note: import FreeCAD removed", gone, "from __main__")
     say("FreeCAD", ".".join(App.Version()[:3]), "· home", App.getHomePath())
     import Part, Sketcher
     import PartDesign
