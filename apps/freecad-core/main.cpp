@@ -18,6 +18,14 @@
 #include <unistd.h>
 #include <cstdio>
 #include <thread>
+#include <csignal>
+#include <cstring>
+#include <exception>
+#include <fcntl.h>
+#include <cxxabi.h>
+#include <unwind.h>
+#include <QStandardPaths>
+#include <QDir>
 
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
@@ -86,14 +94,85 @@ private:
 
 static QPlainTextEdit *g_console = nullptr;
 static QtMessageHandler g_prev = nullptr;
+
+// Every console line also goes, unbuffered, to last-run.log. If the app dies, the next launch
+// shows the end of that file, so a crash can be read without a computer.
+static int g_logfd = -1;
+static void logRaw(const char *s, size_t n) {
+    if (g_logfd >= 0) { ssize_t r = write(g_logfd, s, n); (void)r; }
+}
+static void logStr(const char *s) { logRaw(s, strlen(s)); }
+
+struct Frames { uintptr_t pc[16]; int n = 0; };
+static _Unwind_Reason_Code collectFrame(_Unwind_Context *ctx, void *arg) {
+    auto *f = static_cast<Frames *>(arg);
+    if (uintptr_t pc = _Unwind_GetIP(ctx)) f->pc[f->n++] = pc;
+    return f->n < 16 ? _URC_NO_REASON : _URC_END_OF_STACK;
+}
+static void logStack() {
+    Frames f;
+    _Unwind_Backtrace(collectFrame, &f);
+    char buf[300];
+    for (int i = 0; i < f.n; ++i) {
+        Dl_info di{};
+        if (!dladdr(reinterpret_cast<void *>(f.pc[i]), &di)) continue;
+        const char *lib = di.dli_fname ? strrchr(di.dli_fname, '/') : nullptr;
+        snprintf(buf, sizeof buf, "   at %s: %.180s\n", lib ? lib + 1 : "?", di.dli_sname ? di.dli_sname : "?");
+        logStr(buf);
+    }
+}
+
+static struct sigaction g_oldAction[32];
+static void onCrash(int sig, siginfo_t *info, void *uc) {
+    char buf[120];
+    snprintf(buf, sizeof buf, "!!! crash: signal %d (%s) at address %p\n", sig, strsignal(sig), info ? info->si_addr : nullptr);
+    logStr(buf);
+    logStack();
+    // Hand over to Android's own crash handler (tombstone), which then ends the process.
+    sigaction(sig, &g_oldAction[sig], nullptr);
+    raise(sig);
+}
+static void onTerminate() {
+    const std::type_info *t = abi::__cxa_current_exception_type();
+    int st = 0;
+    char *name = t ? abi::__cxa_demangle(t->name(), nullptr, nullptr, &st) : nullptr;
+    logStr("!!! std::terminate, uncaught C++ exception: ");
+    logStr(name ? name : (t ? t->name() : "(none)"));
+    logStr("\n");
+    logStack();
+    abort();
+}
+static QString setupCrashLog() {
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dir);
+    const QString path = dir + "/last-run.log";
+    QString previous;
+    QFile old(path);
+    if (old.open(QIODevice::ReadOnly)) previous = QString::fromUtf8(old.readAll());
+    g_logfd = open(path.toUtf8().constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    struct sigaction sa{};
+    sa.sa_sigaction = onCrash;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE}) sigaction(sig, &sa, &g_oldAction[sig]);
+    std::set_terminate(onTerminate);
+    qputenv("FC_TRACE_FD", QByteArray::number(g_logfd));
+    if (previous.isEmpty() || previous.contains("=== end of run")) return {};
+    QStringList lines = previous.split('\n', Qt::SkipEmptyParts);
+    if (lines.size() > 60) lines = lines.mid(lines.size() - 60);
+    return "── the previous run stopped unexpectedly; its last lines: ──\n│ " + lines.join("\n│ ")
+           + "\n── end of previous run ──";
+}
+
 static void consoleHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg) {
     if (g_prev) g_prev(type, ctx, msg);
     if (msg.startsWith("QDragManager::drag")) return;
-    if (!g_console) return;
     const bool bad = type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg;
     QString line = msg;
     if (line.startsWith("py-part: ")) line = line.mid(9);
     line = (bad ? "⚠ " : "") + line;
+    const QByteArray raw = (line + "\n").toUtf8();
+    logRaw(raw.constData(), raw.size());
+    if (!g_console) return;
     QMetaObject::invokeMethod(g_console, [line] { g_console->appendPlainText(line); }, Qt::QueuedConnection);
 }
 
@@ -153,9 +232,11 @@ int main(int argc, char **argv) {
     g_console->setReadOnly(true);
     g_console->setStyleSheet("QPlainTextEdit { background:#06111f; color:#cfe8f5; font-family:monospace; }");
     win.box->addWidget(g_console);
+    const QString previousRun = setupCrashLog();
     g_prev = qInstallMessageHandler(consoleHandler);
     captureStdio();
     win.showMaximized();
+    if (!previousRun.isEmpty()) g_console->appendPlainText(previousRun);
     qInfo() << "Qt" << qVersion() << "· Coin3D ready";
 
     QTimer::singleShot(200, [view] {
@@ -185,6 +266,7 @@ int main(int argc, char **argv) {
         qInfo() << "FreeCAD files ready in" << clock.elapsed() << "ms";
         const bool ok = runScript(base + "/python", "fc.py");
         qInfo() << (ok ? "fc.py OK" : "fc.py FAILED, see above") << "in" << clock.elapsed() << "ms";
+        qInfo() << "=== end of run";
         view->reframe();
     });
     return app.exec();
