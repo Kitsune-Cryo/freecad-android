@@ -1,21 +1,29 @@
 # Runs inside the Android app: the real FreeCAD 26.3 (no GUI), driven from Python.
 # Builds the level-1 tutorial plate the PartDesign way, saves an .FCStd, and shows the result.
 import os, sys, time, traceback
-import part
-_log = sys.stdout  # FreeCAD may replace sys.stdout; keep ours
+# On the device, importing FreeCAD removed the name "part" from __main__ and took over
+# sys.stdout/stderr. So bind the viewer's functions as default arguments and
+# put our output streams back after the import.
+import part as _viewer
+_out = sys.stdout
 
 
-def say(*a):
-    part.log(" ".join(str(x) for x in a))
+def say(*a, _log=_viewer.log):
+    _log(" ".join(str(x) for x in a))
 
 base = os.environ["HOME"]  # app storage, set by main.cpp
 sys.path.append(os.path.join(base, "freecad", "lib"))
 
 
 
-def main():
+def main(say=say, _viewer=_viewer, _out=_out, _g=globals()):
     t0 = time.time()
+    before = set(_g)
     import FreeCAD as App
+    sys.stdout = sys.stderr = _out
+    gone = sorted(before - set(_g))
+    if gone:
+        say("note: import FreeCAD removed", gone, "from __main__")
     say("FreeCAD", ".".join(App.Version()[:3]), "· home", App.getHomePath())
     import Part, Sketcher
     import PartDesign
@@ -66,13 +74,19 @@ def main():
     doc.saveAs(path)
     say("saved", path, os.path.getsize(path), "bytes")
 
-    part.show_brep(shape.exportBrepToString(), (0.12, 0.43, 0.70))
+    _viewer.show_brep(shape.exportBrepToString(), (0.12, 0.43, 0.70))
     say("built and shown in", round(time.time() - t0, 2), "s")
 
 
-try:
-    main()
-except BaseException:
-    for line in traceback.format_exc().splitlines():
-        part.log("! " + line)
+def run(_log=_viewer.log, _fmt=traceback.format_exc):
+    try:
+        main()
+    except BaseException:
+        for line in _fmt().splitlines():
+            _log("! " + line)
+        return False
+    return True
+
+
+if not run():
     raise RuntimeError("fc.py stopped") from None  # not SystemExit: that would close the app
