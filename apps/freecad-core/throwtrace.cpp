@@ -38,7 +38,7 @@ const char *base(const char *path) {
 std::atomic<int> g_count{0};
 }  // namespace
 
-extern "C" [[noreturn]] void __cxa_throw(void *obj, std::type_info *type, void (*dtor)(void *)) {
+extern "C" void __cxa_throw(void *obj, std::type_info *type, void (*dtor)(void *)) {
     if (getenv("FC_TRACE_THROW") && g_count++ < 40) {
         int st = 0;
         char *name = abi::__cxa_demangle(type->name(), nullptr, nullptr, &st);
