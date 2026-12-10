@@ -15,6 +15,9 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <dlfcn.h>
+#include <unistd.h>
+#include <cstdio>
+#include <thread>
 
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
@@ -94,6 +97,24 @@ static void consoleHandler(QtMsgType type, const QMessageLogContext &ctx, const 
     QMetaObject::invokeMethod(g_console, [line] { g_console->appendPlainText(line); }, Qt::QueuedConnection);
 }
 
+// FreeCAD reports through C stdout/stderr, which Android throws away: send both to the console.
+static void captureStdio() {
+    int p[2];
+    if (pipe(p) != 0) return;
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    dup2(p[1], 1);
+    dup2(p[1], 2);
+    std::thread([fd = p[0]] {
+        FILE *in = fdopen(fd, "r");
+        char buf[4096];
+        while (in && fgets(buf, sizeof buf, in)) {
+            const QString line = QString::fromUtf8(buf).trimmed();
+            if (!line.isEmpty()) qInfo().noquote() << "[stdio]" << line;
+        }
+    }).detach();
+}
+
 class MainWidget : public QWidget {
 public:
     QBoxLayout *box = new QBoxLayout(QBoxLayout::TopToBottom, this);
@@ -133,6 +154,7 @@ int main(int argc, char **argv) {
     g_console->setStyleSheet("QPlainTextEdit { background:#06111f; color:#cfe8f5; font-family:monospace; }");
     win.box->addWidget(g_console);
     g_prev = qInstallMessageHandler(consoleHandler);
+    captureStdio();
     win.showMaximized();
     qInfo() << "Qt" << qVersion() << "· Coin3D ready";
 
