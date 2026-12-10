@@ -54,6 +54,7 @@ message(STATUS "Packaging: ${APK_LIBS}")
 
 add_library(throwtrace SHARED throwtrace.cpp)
 target_link_options(throwtrace PRIVATE "LINKER:-z,global")
+set_target_properties(throwtrace PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tracer")
 target_link_libraries(throwtrace PRIVATE dl)
 
 qt_add_executable(freecad_core main.cpp)
@@ -68,4 +69,4 @@ set_target_properties(freecad_core PROPERTIES
     QT_ANDROID_MIN_SDK_VERSION 29
     QT_ANDROID_TARGET_SDK_VERSION 35
     QT_ANDROID_PACKAGE_SOURCE_DIR "${PKG}"
-    QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:throwtrace>;${APK_LIBS}")
+    QT_ANDROID_EXTRA_LIBS "${CMAKE_BINARY_DIR}/tracer/libthrowtrace.so;${APK_LIBS}")
