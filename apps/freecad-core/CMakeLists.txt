@@ -52,9 +52,14 @@ file(COPY ${LATE_LIBS} DESTINATION "${PKG}/libs/${ANDROID_ABI}")
 message(STATUS "Loaded by main(): ${LATE_LIBS}")
 message(STATUS "Packaging: ${APK_LIBS}")
 
+add_library(throwtrace SHARED throwtrace.cpp)
+target_link_options(throwtrace PRIVATE "LINKER:-z,global")
+target_link_libraries(throwtrace PRIVATE dl)
+
 qt_add_executable(freecad_core main.cpp)
 target_include_directories(freecad_core PRIVATE "${DEPS_PREFIX}/include" "${DEPS_PREFIX}/include/opencascade"
                                                 "${DEPS_PREFIX}/include/python${PY_SERIES}")
+add_dependencies(freecad_core throwtrace)
 target_link_libraries(freecad_core PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::Xml Qt6::Network Qt6::Concurrent ${direct})
 
 set_target_properties(freecad_core PROPERTIES
@@ -63,4 +68,4 @@ set_target_properties(freecad_core PROPERTIES
     QT_ANDROID_MIN_SDK_VERSION 29
     QT_ANDROID_TARGET_SDK_VERSION 35
     QT_ANDROID_PACKAGE_SOURCE_DIR "${PKG}"
-    QT_ANDROID_EXTRA_LIBS "${APK_LIBS}")
+    QT_ANDROID_EXTRA_LIBS "$<TARGET_FILE:throwtrace>;${APK_LIBS}")

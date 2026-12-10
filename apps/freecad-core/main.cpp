@@ -167,6 +167,9 @@ int main(int argc, char **argv) {
         // Load FreeCAD's libraries here rather than at app start, so a linker error is readable.
         // Its Python modules link to each other by file name (Part.so, ...); Android only finds
         // such names once they are loaded, so load them first, in dependency order.
+        // Exception tracer first (see throwtrace.cpp), so FreeCAD's libraries bind to it.
+        qputenv("FC_TRACE_THROW", "1");
+        if (!dlopen("libthrowtrace.so", RTLD_NOW | RTLD_GLOBAL)) qWarning() << "throwtrace:" << dlerror();
         QStringList libs = {"libFreeCADBase.so", "libFreeCADApp.so"};
         for (const char *m : {"FreeCAD.so", "Materials.so", "Part.so", "Sketcher.so", "_PartDesign.so"})
             libs << base + "/freecad/lib/" + m;
