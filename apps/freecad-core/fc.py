@@ -38,19 +38,6 @@ def main(say=say, _viewer=_viewer, os=os, time=time, base=base, t0=_t0):
     import PartDesign
     say("modules imported in", round(time.time() - t0, 2), "s")
 
-    # Diagnostics: do C++ exceptions reach Python correctly across FreeCAD's libraries?
-    probes = [
-        ("OCCT error, line through one point", lambda: Part.makeLine((0, 0, 0), (0, 0, 0))),
-        ("OCCT error, face from open wire", lambda: Part.Face(Part.Wire([Part.makeLine((0, 0, 0), (1, 0, 0))]))),
-        ("FreeCAD error, Quantity('1 zorglub')", lambda: App.Units.Quantity("1 zorglub")),
-    ]
-    for label, fn in probes:
-        try:
-            fn()
-            say("probe", label, "-> no error")
-        except Exception as e:
-            say("probe", label, "->", type(e).__name__ + ":", str(e)[:120])
-
     doc = App.newDocument("Plaque")
     body = doc.addObject("PartDesign::Body", "Body")
     xy = [f for f in body.Origin.OriginFeatures if f.Role == "XY_Plane"][0]

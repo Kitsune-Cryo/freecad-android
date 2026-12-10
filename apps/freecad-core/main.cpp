@@ -26,6 +26,7 @@
 #include <unwind.h>
 #include <QStandardPaths>
 #include <QDir>
+#include <QPushButton>
 
 #include <Inventor/SbViewportRegion.h>
 #include <Inventor/actions/SoGLRenderAction.h>
@@ -157,6 +158,9 @@ static QString setupCrashLog() {
     std::set_terminate(onTerminate);
     qputenv("FC_TRACE_FD", QByteArray::number(g_logfd));
     if (previous.isEmpty() || previous.contains("=== end of run")) return {};
+    // Keep the crashed run's lines in the new log until a run completes.
+    const QByteArray keep = previous.toUtf8() + "\n--- (relaunched) ---\n";
+    logRaw(keep.constData(), keep.size());
     QStringList lines = previous.split('\n', Qt::SkipEmptyParts);
     if (lines.size() > 60) lines = lines.mid(lines.size() - 60);
     return "── the previous run stopped unexpectedly; its last lines: ──\n│ " + lines.join("\n│ ")
@@ -239,7 +243,7 @@ int main(int argc, char **argv) {
     if (!previousRun.isEmpty()) g_console->appendPlainText(previousRun);
     qInfo() << "Qt" << qVersion() << "· Coin3D ready";
 
-    QTimer::singleShot(200, [view] {
+    auto runFreeCAD = [view] {
         QElapsedTimer clock;
         clock.start();
         const QString base = extractAssets({"python", "freecad"});
@@ -263,11 +267,41 @@ int main(int argc, char **argv) {
             }
             qInfo() << "loaded" << QFileInfo(l).fileName() << t.elapsed() << "ms";
         }
+        // Do libraries share one copy of each C++ exception type? On Android, weak (inline-only)
+        // type_info copies are not always merged, and then catch blocks miss exceptions.
+        auto lib = [](const void *p) {
+            Dl_info di{};
+            if (!p || !dladdr(p, &di) || !di.dli_fname) return QString("?");
+            return QFileInfo(di.dli_fname).fileName();
+        };
+        void *baseH = dlopen("libFreeCADBase.so", RTLD_NOW | RTLD_NOLOAD);
+        void *partH = dlopen((base + "/freecad/lib/Part.so").toUtf8().constData(), RTLD_NOW | RTLD_NOLOAD);
+        for (const char *sym : {"_ZTIN2Py12RuntimeErrorE", "_ZTIN2Py13BaseExceptionE"}) {
+            void *g = dlsym(RTLD_DEFAULT, sym), *b = dlsym(baseH, sym), *p = dlsym(partH, sym);
+            qInfo().noquote() << "typeinfo" << sym << ": global" << lib(g) << "· Base" << lib(b) << "· Part" << lib(p)
+                              << (b == p ? "· SAME" : "· DIFFERENT");
+        }
+        // Part's own Py::RuntimeError type_info points to its base classes: which copies did it bind to?
+        if (auto *rt = static_cast<void *const *>(dlsym(partH, "_ZTIN2Py12RuntimeErrorE"))) {
+            void *const *exc = static_cast<void *const *>(rt[2]);          // Py::Exception
+            const void *bex = exc ? exc[2] : nullptr;                         // Py::BaseException
+            qInfo().noquote() << "Part's Py::RuntimeError -> Py::Exception in" << lib(exc) << "-> Py::BaseException in"
+                              << lib(bex) << (bex == dlsym(baseH, "_ZTIN2Py13BaseExceptionE") ? "(Base's: OK)" : "(NOT Base's)");
+        }
         qInfo() << "FreeCAD files ready in" << clock.elapsed() << "ms";
         const bool ok = runScript(base + "/python", "fc.py");
         qInfo() << (ok ? "fc.py OK" : "fc.py FAILED, see above") << "in" << clock.elapsed() << "ms";
         qInfo() << "=== end of run";
         view->reframe();
-    });
+    };
+    // After a crash, wait for a tap so the previous run's log can be read and copied.
+    if (!previousRun.isEmpty()) {
+        auto *again = new QPushButton("Run FreeCAD again");
+        win.box->addWidget(again);
+        QObject::connect(again, &QPushButton::clicked, [again, runFreeCAD] { again->hide(); QTimer::singleShot(50, runFreeCAD); });
+        qInfo() << "Not starting FreeCAD automatically after a crash: copy the log above, then tap the button.";
+    } else {
+        QTimer::singleShot(200, runFreeCAD);
+    }
     return app.exec();
 }
